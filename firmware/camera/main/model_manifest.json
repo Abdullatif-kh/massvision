@@ -1,0 +1,32 @@
+{
+  "model_sha256": "462445f4ef66586ca15d901971255bec34dd8653f0334e124b19b5e4908d1ba2",
+  "source": "trained on the owner's own cleaned photos (model/train.py, label smoothing)",
+  "labels": [
+    "banana",
+    "apple",
+    "orange",
+    "tomato",
+    "cucumber",
+    "other"
+  ],
+  "bytes": 649352,
+  "input_shape": [
+    1,
+    128,
+    128,
+    3
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "input_quantization": [
+    1.0,
+    -128
+  ],
+  "output_quantization": [
+    0.03037882223725319,
+    -47
+  ],
+  "int8_validation_accuracy": 1.0
+}
