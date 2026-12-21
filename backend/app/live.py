@@ -23,6 +23,10 @@ STATUS = ("cal", "raw", "delta", "range8", "thr", "stab", "present", "state", "u
           "grams", "stable", "link", "ch", "rssi", "bot_temp")
 
 
+NO_CAMERA = {"code": "camera_link", "text": "The camera board does not answer.",
+             "hint": "Choose the item by hand. Then check that the camera board has power."}
+
+
 class Scale:
     def __init__(self, device_id: str):
         row = one("SELECT name,config FROM devices WHERE id=?", (device_id,)) or {"name": device_id, "config": "{}"}
@@ -86,7 +90,7 @@ class Scale:
         online = self.online()
         out = {"scale": self.id, "name": self.name, "online": online, "updated": self.updated, "session": self.session if online else None,
                "weight_g": self.grams if online else 0, "stable": self.stable and online, "calibrated": bool(self.status.get("cal", True)),
-               "product": None, "top": self.top, "problem": self.problem if online else None,
+               "product": None, "top": self.top, "problem": (self.problem or (NO_CAMERA if self.status.get("link") is False else None)) if online else None,
                "sale": self.sale["id"] if self.sale and self.sale["session"] == self.session and self.session else None}
         item = catalog().get(self.product) if online and self.product else None
         if item and item["active"]:

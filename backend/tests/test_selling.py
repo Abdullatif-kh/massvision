@@ -151,3 +151,12 @@ def test_sales_can_be_filtered_exported_and_removed(shop, scale, server):
     shop.call("DELETE", "sales/" + sale["id"])
     shop.call("DELETE", "sales/" + sale["id"], None, 404)
     assert shop.get("sales") == [] and DIGEST not in sheet
+
+
+def test_a_silent_camera_board_is_reported(shop, scale):
+    scale.report(0)
+    scale.report(200, link=False)
+    station = shop.get("scales/scale-01/station")
+    assert station["problem"]["code"] == "camera_link"
+    scale.report(200, link=True)
+    assert shop.get("scales/scale-01/station")["problem"] is None
