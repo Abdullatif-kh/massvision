@@ -1,4 +1,4 @@
-// FreshScale camera board (ESP32-S3 N16R8 + OV5640): INT8 TFLite-Micro classification ON THE CHIP.
+// MassVision camera board (ESP32-S3 N16R8 + OV5640): INT8 TFLite-Micro classification ON THE CHIP.
 // Wireless link to the scale board = ESP-NOW broadcast (same protocol as the proven bench link):
 //   scale -> camera : HB:<n>:<ch>   HEALTH?   SNAP:<id>:<q>
 //   camera -> scale : HBA:<n>   ACK:<id>   RES:<id>:<classIdx>:<conf permille>:<margin permille>

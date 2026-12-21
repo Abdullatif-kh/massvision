@@ -15,7 +15,6 @@ venv/
 # Firmware build output
 build/
 managed_components/
-dependencies.lock
 sdkconfig
 sdkconfig.old
 *.bin.tmp
