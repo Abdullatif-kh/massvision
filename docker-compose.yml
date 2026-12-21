@@ -1,0 +1,28 @@
+# Cloud server with Postgres.   cp .env.example .env, edit it, then:
+#   docker compose up -d                    the app on port 8000
+#   docker compose --profile https up -d    the same behind HTTPS on your own domain (ports 80 and 443)
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://massvision:${POSTGRES_PASSWORD:?set it in .env}@db:5432/massvision
+      MASSVISION_SETUP_CODE: ${MASSVISION_SETUP_CODE:?set it in .env}
+    volumes: ["logs:/data"]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: massvision, POSTGRES_DB: massvision, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U massvision"], interval: 5s, timeout: 3s, retries: 20 }
+  https:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to app:8000
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+volumes: { db: {}, logs: {}, caddy: {} }

@@ -1,0 +1,6 @@
+**
+!backend/app
+!backend/requirements.txt
+!web
+!firmware/camera/main/model_manifest.json
+**/__pycache__

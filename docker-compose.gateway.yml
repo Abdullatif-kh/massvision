@@ -1,0 +1,12 @@
+# The optional gateway in the shop: the same server, with SQLite, passing its sales on to the cloud.
+#   docker compose -f docker-compose.gateway.yml up -d
+services:
+  gateway:
+    build: .
+    restart: unless-stopped
+    ports: ["8000:8000"]          # the scales reach it at http://<address of this computer>:8000
+    environment:
+      MASSVISION_UPSTREAM_URL: ${MASSVISION_UPSTREAM_URL:?set it in .env}
+      MASSVISION_UPSTREAM_TOKEN: ${MASSVISION_UPSTREAM_TOKEN:?set it in .env}
+    volumes: ["gateway:/data"]
+volumes: { gateway: {} }
