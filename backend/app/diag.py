@@ -91,20 +91,9 @@ def explain(shot: dict, catalog_ids: set[str] | None = None) -> dict:
                 "the model knows banana, apple, orange, tomato and cucumber.") if have_stats else \
                "Put one item alone on a plain light background under the camera and try again."
         if problem[0] == "other_item":
-            hint = "Put one banana, apple, orange, tomato or cucumber alone on the platform, or choose the item manually on the Station page."
+            hint = "Put one banana, apple, orange, tomato or cucumber alone on the platform, or choose the item by hand."
         if problem[0] == "not_in_catalog":
-            hint = "Add the product in Sales > Products and prices, or choose it manually on the Station page."
+            hint = "Add it on the Products page, or choose the item by hand."
         return {"code": problem[0], "text": problem[1], "hint": hint, "detail": detail}
     return {"code": "ok", "text": "No problem found.", "hint": "", "detail": detail}
 
-
-SHORT = {"picture_dark": "Too dark", "picture_bright": "Too bright", "picture_flat": "Flat picture", "picture_blurry": "Blurry",
-         "too_close": "Unclear", "other_item": "Not a known item", "not_in_catalog": "Not in list", "camera_init": "Camera error",
-         "camera_no_frame": "No picture", "camera_bad_frame": "Bad picture", "camera_silent": "Camera silent", "camera_slow": "Camera silent"}
-
-
-def short(code: str | None, conf=None) -> str:
-    """A few words for the little screen on the scale."""
-    if code == "low_confidence":
-        return f"Low match {pct(conf)}%" if conf is not None else "Low match"
-    return SHORT.get(code or "", "Not sure")

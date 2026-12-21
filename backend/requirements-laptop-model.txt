@@ -1,2 +1,0 @@
-# Only for "laptop mode" (the model runs on the computer instead of the camera board)
-ai-edge-litert>=1.0

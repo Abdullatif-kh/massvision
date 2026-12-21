@@ -1,6 +1,6 @@
 """Live log bus.
 
-Every part of the system (server, scale board, camera board, browser, USB tools) writes one-line events here.
+Every part of the system (server, scale boards, camera boards, browser, gateway) writes one-line events here.
 They are kept in memory for the Logs page and appended to data/logs/massvision.log (rotating, plain text) so a
 person - or an assistant - can read exactly what happened. Secrets (Wi-Fi password, tokens) are never logged.
 """
@@ -14,7 +14,7 @@ from collections import deque
 from pathlib import Path
 
 LEVELS = {"debug": 10, "info": 20, "warn": 30, "error": 40}
-SOURCES = ("server", "scale", "camera", "app", "usb")
+SOURCES = ("server", "scale", "camera", "app", "gateway")
 _lock = threading.Lock()
 _ring: deque = deque(maxlen=4000)
 _seq = 0
@@ -28,7 +28,7 @@ def setup(data_dir: Path) -> Path:
     folder = Path(data_dir) / "logs"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "massvision.log"
-    logger = logging.getLogger("freshscale.bus")
+    logger = logging.getLogger("massvision")
     logger.setLevel(logging.INFO)
     logger.propagate = False
     for handler in list(logger.handlers):

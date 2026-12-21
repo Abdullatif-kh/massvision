@@ -1,4 +1,3 @@
 -r requirements.txt
--r requirements-laptop-model.txt
 pytest>=8
 httpx>=0.27
