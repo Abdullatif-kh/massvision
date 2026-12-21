@@ -1,0 +1,92 @@
+{
+  "trained": "2026-11-04 13:55:00",
+  "labels": [
+    "banana",
+    "apple",
+    "orange",
+    "tomato",
+    "cucumber",
+    "other"
+  ],
+  "photos": {
+    "banana": 132,
+    "apple": 31,
+    "orange": 121,
+    "tomato": 107,
+    "cucumber": 138,
+    "other": 262
+  },
+  "roi": [
+    325,
+    238,
+    476
+  ],
+  "size": 128,
+  "keras_val_accuracy": 1.0,
+  "int8_val_accuracy": 0.9933333333333333,
+  "int8_lighting_robustness": {
+    "light x0.5": 0.98,
+    "light x0.35": 0.98,
+    "light x1.5": 1.0
+  },
+  "camera": "qvga",
+  "confusion": [
+    [
+      24,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      24,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      20,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      26,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      52
+    ]
+  ],
+  "model_sha256": "f1bd54048f36b6cb0a3be15c182433be047fc42b7edb891b0772a97b70968d90",
+  "bytes": 649352,
+  "mistakes": [
+    [
+      "cucumber",
+      "other",
+      0.41
+    ]
+  ]
+}

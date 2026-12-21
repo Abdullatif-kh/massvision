@@ -1,0 +1,367 @@
+{
+  "first_model": {
+    "photos": 54,
+    "accuracy": 0.8148148148148148,
+    "mean_confidence": 0.8794067215036463,
+    "per_item_recall": {
+      "banana": 0.889,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 1.0,
+      "other": 0.5
+    },
+    "accepted_at_70": 0.7592592592592593,
+    "fruit_found_and_accepted": 0.8611111111111112,
+    "fruit_wrong_but_accepted": 0.027777777777777776,
+    "not_fruit_accepted_as_fruit": 0.16666666666666666,
+    "confidence_when_right": 0.9185096242211082,
+    "confidence_when_wrong": 0.707353949546814,
+    "turned_90_deg": 0.8333333333333334,
+    "light_x0.5": 0.7592592592592593,
+    "light_x0.35": 0.5,
+    "light_x1.5": 0.7037037037037037,
+    "confusion": [
+      [
+        8,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        18,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        8,
+        9
+      ]
+    ],
+    "bytes": 649352
+  },
+  "prev_model": {
+    "photos": 54,
+    "accuracy": 0.6296296296296297,
+    "mean_confidence": 0.84876866362713,
+    "per_item_recall": {
+      "banana": 0.778,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 0.111,
+      "other": 0.889
+    },
+    "accepted_at_70": 0.7962962962962963,
+    "fruit_found_and_accepted": 0.4166666666666667,
+    "fruit_wrong_but_accepted": 0.3611111111111111,
+    "not_fruit_accepted_as_fruit": 0.0,
+    "confidence_when_right": 0.9148224487024195,
+    "confidence_when_wrong": 0.7364772289991379,
+    "turned_90_deg": 0.9444444444444444,
+    "light_x0.5": 0.7592592592592593,
+    "light_x0.35": 0.8148148148148148,
+    "light_x1.5": 0.7592592592592593,
+    "confusion": [
+      [
+        7,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        16
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        16
+      ]
+    ],
+    "bytes": 649352
+  },
+  "live_model": {
+    "photos": 54,
+    "accuracy": 0.7407407407407407,
+    "mean_confidence": 0.8251421561947575,
+    "per_item_recall": {
+      "banana": 1.0,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 0.333,
+      "other": 0.889
+    },
+    "accepted_at_70": 0.7592592592592593,
+    "fruit_found_and_accepted": 0.5555555555555556,
+    "fruit_wrong_but_accepted": 0.1388888888888889,
+    "not_fruit_accepted_as_fruit": 0.0,
+    "confidence_when_right": 0.8937665402889252,
+    "confidence_when_wrong": 0.6290724873542786,
+    "turned_90_deg": 0.9814814814814815,
+    "light_x0.5": 0.8518518518518519,
+    "light_x0.35": 0.8703703703703703,
+    "light_x1.5": 0.8703703703703703,
+    "confusion": [
+      [
+        9,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        6,
+        12
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        16
+      ]
+    ],
+    "bytes": 649352
+  },
+  "rot_model": {
+    "photos": 54,
+    "accuracy": 0.9629629629629629,
+    "mean_confidence": 0.8395683152808083,
+    "per_item_recall": {
+      "banana": 1.0,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 0.889,
+      "other": 1.0
+    },
+    "accepted_at_70": 0.7777777777777778,
+    "fruit_found_and_accepted": 0.7222222222222222,
+    "fruit_wrong_but_accepted": 0.0,
+    "not_fruit_accepted_as_fruit": 0.0,
+    "confidence_when_right": 0.8552975064286819,
+    "confidence_when_wrong": 0.4306093454360962,
+    "turned_90_deg": 0.9629629629629629,
+    "light_x0.5": 0.9814814814814815,
+    "light_x0.35": 0.9629629629629629,
+    "light_x1.5": 1.0,
+    "confusion": [
+      [
+        9,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        16,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        18
+      ]
+    ],
+    "bytes": 649352
+  },
+  "final_model": {
+    "photos": 54,
+    "accuracy": 1.0,
+    "mean_confidence": 0.895436026431896,
+    "per_item_recall": {
+      "banana": 1.0,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 1.0,
+      "other": 1.0
+    },
+    "accepted_at_70": 0.9074074074074074,
+    "fruit_found_and_accepted": 0.8611111111111112,
+    "fruit_wrong_but_accepted": 0.0,
+    "not_fruit_accepted_as_fruit": 0.0,
+    "confidence_when_right": 0.895436026431896,
+    "confidence_when_wrong": null,
+    "turned_90_deg": 1.0,
+    "light_x0.5": 1.0,
+    "light_x0.35": 1.0,
+    "light_x1.5": 1.0,
+    "confusion": [
+      [
+        9,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        18,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        18
+      ]
+    ],
+    "bytes": 649352
+  }
+}
