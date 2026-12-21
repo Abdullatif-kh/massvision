@@ -3,7 +3,7 @@
 Why: the general 36-class model never ranked a banana in its top 3 on this camera (cluttered mat, small item). Photos taken by this
 camera, on this platform, in this light are what makes recognition reliable.
 
-Collect photos in the app: Devices > Teach the camera (saved in data/training/<item>/). Then, with TensorFlow installed:
+The photos are in dataset/train/<item>/. To add your own: Developer > Model in the app, download the ZIP and unpack it there. Then, with TensorFlow installed:
 
     python model/train.py            # trains, reports accuracy, writes model/out/  (touches nothing else)
     python model/train.py --install  # also installs the new model into the camera + scale firmware sources (old files are backed up)
@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parent
 DATA = Path(os.environ.get("MASSVISION_DATA_DIR", APP / "data"))
 LABELS = ["banana", "apple", "orange", "tomato", "cucumber", "other"]
+PHOTOS = Path(os.environ.get("MASSVISION_PHOTOS", APP / "dataset" / "train"))      # one folder per item
 CAMERA = "qvga"      # the camera now takes 320x240 pictures: older 640x480 photos are shrunk to that first so training sees what the camera sees
 FW_CAM = APP / "firmware" / "camera" / "main"
 FW_SCALE = APP / "firmware" / "massvision_scale"
@@ -72,7 +73,7 @@ def view(im: Image.Image, cx, cy, sz, size, rng=None):
 def load_originals():
     items = []
     for li, lab in enumerate(LABELS):
-        for f in sorted((DATA / "training" / lab).glob("*.jpg")):
+        for f in sorted((PHOTOS / lab).glob("*.jpg")):
             im = Image.open(f).convert("RGB")
             if CAMERA == "qvga" and im.size[0] > 400:
                 im = im.resize((320, 240), Image.BOX)                       # what the QVGA sensor mode gives (see pipeline_speed_test.py)
@@ -80,6 +81,22 @@ def load_originals():
                 im = im.resize((640, 480), Image.NEAREST if im.size[0] <= 400 else Image.BICUBIC)   # firmware samples nearest-neighbour from the small picture
             items.append((im, li, f.name))
     return items
+
+
+def split(items):
+    """Training and held-out photos. The published photos come with the list that was held out when the installed model was trained, so its
+    accuracy can be measured again on photos it never saw. Other photos: they come in bursts of near-identical frames, so a random split
+    would leak. Whole blocks of 4 consecutive photos are held out instead, every 5th block (about 20%)."""
+    listed = PHOTOS.parent / "held_out.txt"
+    if listed.exists():
+        held = set(listed.read_text(encoding="utf-8").split())
+        return [it for it in items if f"{LABELS[it[1]]}/{it[2]}" not in held], [it for it in items if f"{LABELS[it[1]]}/{it[2]}" in held]
+    train, val = [], []
+    for li in range(len(LABELS)):
+        mine = sorted((it for it in items if it[1] == li), key=lambda it: it[2])
+        for bi in range(0, len(mine), 4):
+            (val if (bi // 4) % 5 == 4 else train).extend(mine[bi:bi + 4])
+    return train, val
 
 
 def main():
@@ -116,15 +133,9 @@ def main():
     print("picture area (cx,cy,size):", cx, cy, sz, "| photos:", counts)
     low = [l for l, n in counts.items() if n < args.min_photos]
     if low:
-        sys.exit(f"Need at least {args.min_photos} photos for: {', '.join(low)} (aim for 30 each). Use Devices > Teach the camera.")
+        sys.exit(f"Need at least {args.min_photos} photos for: {', '.join(low)} (aim for 30 each). Take more under Developer > Model in the app.")
     S = args.size
-    # Hold out ~20% of the ORIGINAL photos per item for an honest accuracy figure. Photos are taken in bursts of near-identical
-    # frames, so a random split would leak: instead whole blocks of 4 consecutive photos (by time) are held out, every 5th block.
-    train, val = [], []
-    for li in range(len(LABELS)):
-        mine = sorted((it for it in items if it[1] == li), key=lambda it: it[2])
-        for bi in range(0, len(mine), 4):
-            (val if (bi // 4) % 5 == 4 else train).extend(mine[bi:bi + 4])
+    train, val = split(items)
     xv = np.stack([view(im, cx, cy, sz, S) for im, _, _ in val]); yv = np.array([li for _, li, _ in val])
     boost = {k: float(v) for k, v in (b.split(":") for b in args.boost.split(",") if ":" in b)}
     xs, ys = [], []

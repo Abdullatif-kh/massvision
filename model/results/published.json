@@ -1,0 +1,76 @@
+{
+  "installed": {
+    "photos": 138,
+    "accuracy": 0.9927536231884058,
+    "mean_confidence": 0.9105809883794923,
+    "per_item_recall": {
+      "banana": 1.0,
+      "apple": 1.0,
+      "orange": 1.0,
+      "tomato": 1.0,
+      "cucumber": 0.969,
+      "other": 1.0
+    },
+    "accepted_at_70": 0.9492753623188406,
+    "fruit_found_and_accepted": 0.9292929292929293,
+    "fruit_wrong_but_accepted": 0.0,
+    "not_fruit_accepted_as_fruit": 0.0,
+    "confidence_when_right": 0.9142768674523291,
+    "confidence_when_wrong": 0.4042455554008484,
+    "turned_90_deg": 1.0,
+    "light_x0.5": 0.9855072463768116,
+    "light_x0.35": 0.9855072463768116,
+    "light_x1.5": 1.0,
+    "confusion": [
+      [
+        24,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        23,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        16,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        31,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        39
+      ]
+    ],
+    "bytes": 649352
+  }
+}

@@ -15,15 +15,6 @@ sys.path.insert(0, str(HERE))
 import train as T
 
 
-def split():
-    items = T.load_originals(); val = []
-    for li in range(len(T.LABELS)):
-        mine = sorted((it for it in items if it[1] == li), key=lambda it: it[2])
-        for bi in range(0, len(mine), 4):
-            if (bi // 4) % 5 == 4: val.extend(mine[bi:bi + 4])
-    return val
-
-
 def runner(path):
     import tensorflow as tf
     it = tf.lite.Interpreter(model_content=Path(path).read_bytes()); it.allocate_tensors()
@@ -70,7 +61,7 @@ def evaluate(path, val, cx, cy, sz):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("models", nargs="+"); ap.add_argument("--out", default=""); ap.add_argument("--subset", default="", help="only held-out photos whose file name starts with this (c_ = pictures taken live on the scale)")
-    a = ap.parse_args(); cx, cy, sz = T.read_roi(); val = split()
+    a = ap.parse_args(); cx, cy, sz = T.read_roi(); val = T.split(T.load_originals())[1]
     if a.subset: val = [v for v in val if v[2].startswith(a.subset)]
     print("picture area", (cx, cy, sz), "| held-out photos:", len(val))
     res = {}
