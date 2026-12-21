@@ -1,0 +1,117 @@
+# Architecture
+
+![Edge to cloud, and edge to fog to cloud](images/arch.webp)
+
+## Layers
+
+| Layer | Here | Does |
+|---|---|---|
+| Things | Load cell with HX711, OV5640 camera, chip temperature, Wi-Fi signal | Measure |
+| **Edge** | Two ESP32 boards in the scale | Lock the weight, recognise the item, show the price, keep selling when alone |
+| Network | ESP-NOW between the boards, Wi-Fi with HTTPS to the server | Carry short messages |
+| **Fog** (optional) | A gateway: a small computer in the shop | Answer several scales locally, merge their sales, hold them while the internet is down |
+| **Cloud** | FastAPI with Postgres | Prices, accounts, statistics, history of all shops |
+| Application | Web app on phone or computer | What people see |
+
+Two boards and not one, so that image work never delays the weight reading. The ESP32-S3 has the 8 MB of PSRAM a camera and a neural network need. The plain ESP32 only has to read a sensor and draw a small screen.
+
+## What runs where, and why
+
+| Task | Where | Because |
+|---|---|---|
+| Recognition | Edge | A photo is 5 KB or more for each try, the answer under 1 KB. No waiting for a network, and photos stay in the shop |
+| Weight lock | Edge | Needs every reading within milliseconds |
+| Is the answer good enough? | Server, or the edge when alone | One rule, changeable without flashing |
+| Prices, total of the sale | Cloud, with a copy on the scale | One place decides, and the copy keeps the shop open |
+| Statistics, receipts, accounts | Cloud | The owner is not in the shop |
+| Training | A laptop | Hours of work, done rarely |
+
+The server never waits for the scale and the scale never does the server's work.
+
+## Why REST over HTTPS
+
+| | REST over HTTPS | MQTT | WebSocket |
+|---|---|---|---|
+| Extra service to run | None | A broker | None |
+| Connection | Reused while it lasts, opened again when needed | Must stay open | Must stay open |
+| Through shop and phone networks | Always (port 443) | Often blocked | Usually |
+| Server to device | In the answer to the next report | Immediate | Immediate |
+| Best at | Small messages with pauses between them | Very many devices, constant streams | Live screens |
+| Same API for the web app | Yes | No | Partly |
+
+A scale sends something under 1 KB once a second while in use, and much less when idle. Every message wants an answer (what is the price?), which is precisely a request and a response. MQTT becomes the better choice with thousands of devices on one server, or battery-powered sensors. That is not a shop.
+
+The one cost of HTTPS on an ESP32 is the handshake: more than a second. The firmware therefore keeps one connection open and reuses it, and the server is started with `--timeout-keep-alive 75` so it does not hang up in the pauses.
+
+**LoRaWAN** was considered for the link between the boards and rejected: it is made for kilometres at very low data rates, and our boards are 40 cm apart. **ESP-NOW** answers in 3 to 8 ms and needs no router, which also avoids phone hotspots that stop devices from talking to each other.
+
+## One sale, message by message
+
+```mermaid
+sequenceDiagram
+    participant C as Camera board
+    participant S as Scale board
+    participant V as Server
+    S->>C: WARM (weight is changing)
+    S->>S: weight locked
+    S->>C: SNAP
+    C->>C: photo, model
+    C->>S: RES tomato 97%
+    S->>V: POST /api/device/scale/recognition
+    V-->>S: name, price, total
+    S->>S: show the price
+    Note over V: sale stored, visible in the app
+```
+
+All requests the scale makes, with `Authorization: Bearer <its token>`:
+
+| Request | When | Answer |
+|---|---|---|
+| `POST /api/device/scale` | Every 0.4 s while the weight changes, slower when idle | What to show, settings, a command if one is waiting, and how long to wait until the next report |
+| `POST /api/device/scale/recognition` | The camera has an answer | Accepted, try again, or refused with the reason |
+| `GET /api/device/products` | Every two minutes | Price list for offline use |
+| `POST /api/device/scale/offline` | The connection is back | Which stored sales have arrived |
+| `POST …/shot`, `…/snapshot`, `…/cmd-result` | Test photos and commands from the app | |
+
+Each recognition carries the SHA-256 of the model that made it, and the server refuses any other model. A forgotten board with an old model cannot quietly sell the wrong thing. The rest of the API is documented by the server itself at `/api/docs`.
+
+## When something fails
+
+| Failure | What happens |
+|---|---|
+| Internet down, no gateway | The scale uses its saved prices and the same acceptance rule, keeps about 60 sales in flash, and sends them later. A sale sent twice is stored once |
+| Internet down, with gateway | The shop notices nothing. Changed sales wait in the gateway's `outbox` table |
+| Camera board off | The app says so and the item is chosen by hand |
+| The model is not sure | "Not sure" with the reason (too dark, low match). The seller picks the item |
+| A sale is wrong | The seller corrects the item, the owner can remove the sale. Gateway and cloud follow |
+
+## The gateway
+
+The gateway is not another program. It is this server with two settings:
+
+```bash
+MASSVISION_UPSTREAM_URL=https://scale.example.com
+MASSVISION_UPSTREAM_TOKEN=…        # from Developer > Install > Create a gateway token
+```
+
+Every ten seconds it sends one request, `POST /api/gateway/sync`, with new, changed and removed sales and one status line per scale. The answer brings the prices, because the cloud owns them. Scale names get the gateway's name in front, so two shops can both have a `counter-1`.
+
+It is worth it with two or more scales, or with unreliable internet. With one scale and a normal connection it is one more machine to look after: use the direct way.
+
+## Security
+
+- Passwords: PBKDF2-SHA256 with 250,000 rounds and a salt, and a limit on failed attempts.
+- Every scale and gateway has a token of its own, revoked by removing the device. The database holds only hashes of tokens.
+- The firmware sends its token over plain HTTP only to private addresses (a gateway or laptop). Anything public must be HTTPS.
+- A public server asks for a setup code before the first account can be created.
+- Photos are kept only for refused or test shots and when the owner turns collection on.
+
+Still open:
+
+- ESP-NOW between the boards is not encrypted. Somebody in radio range could fake a camera answer.
+- The Wi-Fi password and the token lie unencrypted in the ESP32's flash. ESP32 flash encryption would close this.
+- The scale checks a server certificate's issuer and name but not its dates, because it has no clock of its own when it starts.
+
+## Limits of the design
+
+The live state of the scales is kept in memory, so the server runs as **one process**. That is plenty for shops (a scale is one small request a second), but it does not spread over several machines. To grow beyond that, the live state would move to something like Redis.
