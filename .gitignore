@@ -1,0 +1,33 @@
+# Private data: database, Wi-Fi settings, logs and photos of your own scale
+/data/
+*.sqlite3*
+*.log
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Firmware build output
+build/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+*.bin.tmp
+
+# Training output
+/model/out/
+/model/backups/
+
+# Tools and assistants
+node_modules/
+.vscode/
+.idea/
+CLAUDE.md
+AGENTS.md
+.claude/
