@@ -1,0 +1,38 @@
+file,label,detail,weight_g,chip_label,chip_confidence,chip_decision
+tomato_00.jpg,tomato,,185,tomato,0.931,accepted
+orange_01.jpg,orange,,273,orange,0.98,accepted
+orange_02.jpg,orange,,427,orange,0.983,accepted
+tomato_06.jpg,tomato,,186,tomato,0.953,accepted
+tomato_09.jpg,tomato,tomatoes in a closed plastic tray,421,other,0.739,refused
+tomato_10.jpg,tomato,tomatoes in a closed plastic tray,421,other,0.665,refused
+orange_11.jpg,orange,,274,orange,0.982,accepted
+banana_12.jpg,banana,,348,banana,0.929,accepted
+banana_13.jpg,banana,,167,banana,0.913,accepted
+other_17.jpg,other,phone,324,other,0.975,refused
+other_18.jpg,other,phone,324,other,0.97,refused
+banana_19.jpg,banana,,188,banana,0.742,accepted
+banana_20.jpg,banana,,345,banana,0.855,accepted
+orange_21.jpg,orange,,426,orange,0.984,accepted
+tomato_22.jpg,tomato,,194,tomato,0.982,accepted
+cucumber_27.jpg,cucumber,,135,cucumber,0.966,accepted
+cucumber_28.jpg,cucumber,,133,cucumber,0.967,accepted
+cucumber_29.jpg,cucumber,,125,cucumber,0.967,accepted
+orange_30.jpg,orange,,269,orange,0.987,accepted
+other_31.jpg,other,computer mouse,93,other,0.875,refused
+other_32.jpg,other,computer mouse,93,other,0.842,refused
+other_33.jpg,other,computer mouse,93,other,0.879,refused
+orange_34.jpg,orange,,260,orange,0.987,accepted
+tomato_35.jpg,tomato,,190,tomato,0.763,accepted
+tomato_36.jpg,tomato,,190,tomato,0.799,accepted
+tomato_37.jpg,tomato,,561,tomato,0.801,accepted
+cucumber_38.jpg,cucumber,,128,cucumber,0.85,accepted
+cucumber_39.jpg,cucumber,,118,cucumber,0.978,accepted
+other_40.jpg,other,computer mouse,84,other,0.881,refused
+other_41.jpg,other,computer mouse,84,other,0.885,refused
+other_42.jpg,other,computer mouse,84,other,0.879,refused
+cucumber_43.jpg,cucumber,,122,cucumber,0.958,accepted
+cucumber_45.jpg,cucumber,,122,cucumber,0.972,accepted
+cucumber_46.jpg,cucumber,,129,cucumber,0.976,accepted
+other_47.jpg,other,computer mouse,90,other,0.874,refused
+other_48.jpg,other,computer mouse,90,other,0.884,refused
+other_49.jpg,other,computer mouse,90,other,0.857,refused
