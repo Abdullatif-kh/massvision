@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MassVision</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2711%27 fill=%27%23d8ed28%27/%3E%3Cpath d=%27M7 11h34l-3 9H10zM13 24h22l-2.5 8h-17zM19 36h10l-2 6h-6z%27 fill=%27%23131313%27/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f5ee;--card:#fff;--line:#e4e6da;--txt:#131313;--mut:#6b6f62;--g:#d8ed28;--g2:#131313;--soft:#f3f8c4;--ink:#131313;--lime:#d8ed28;--warn:#f59e0b;--bad:#ef4444;font-family:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);padding:22px;max-width:1150px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:11px}.logo svg{width:44px;height:44px;border-radius:11px;flex:none}.logo b{display:block;font-family:Impact,"Arial Narrow","Bahnschrift Condensed","Haettenschweiler",sans-serif;font-weight:900;font-size:29px;line-height:1;letter-spacing:-.4px;color:var(--ink)}.logo small{display:block;font-family:Impact,"Arial Narrow","Bahnschrift Condensed",sans-serif;font-size:10px;letter-spacing:1.9px;color:var(--mut);margin-top:3px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:#fff;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;position:relative}
+nav button.selected{color:var(--lime);border-color:var(--ink);background:var(--ink)}
+.badge{position:absolute;top:-6px;right:-4px;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{background:#fff;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:13px}
+.chip.on{color:var(--ink);border-color:var(--lime);background:var(--soft)}.chip.bad{color:#b42318;border-color:#f5b5ae;background:#fff1f0}.chip.wait{color:#a86a00;border-color:#f3d28a;background:#fff8e8}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 12px}h3{font-size:15px;margin:14px 0 6px}
+.muted{color:var(--mut)}.hero{margin:0 0 16px;color:var(--mut)}.sm{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 22px #0f5a3a0d}
+.wide{grid-column:1/-1}
+.hero-card{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+@media(max-width:720px){.hero-card{grid-template-columns:1fr;justify-items:center}body{padding:14px}}
+.ringw{position:relative;width:230px;height:230px}.ringw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rbg{fill:none;stroke:#e6f0ea;stroke-width:9}.rfg{fill:none;stroke:#cfe3d8;stroke-width:9;stroke-linecap:round;stroke-dasharray:0 326.7;transition:stroke-dasharray .3s,stroke .3s}
+.ringw.set .rfg{stroke:var(--warn)}.ringw.ok .rfg{stroke:var(--ink)}
+.ringIn{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}.big small{display:block;font-size:16px;color:var(--mut);margin-top:6px;font-weight:600}
+.state{margin-top:8px;font-size:12px;letter-spacing:2px;color:var(--mut);font-weight:700}
+.side{display:grid;gap:14px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#f7fbf9;border:1px solid var(--line);border-radius:14px;padding:11px 13px}.stat label{display:block;font-size:10px;letter-spacing:1.4px;color:var(--mut);text-transform:uppercase}.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.stat.name b{color:var(--g2)}
+.meter{height:10px;border-radius:99px;background:#e6f0ea;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--g);border-radius:99px;transition:width .25s}
+.mrow{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1.4px;color:var(--mut);text-transform:uppercase;margin-bottom:5px}
+.btn,button.btn{background:#fff;color:var(--txt);border:1px solid #cfe3d8;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:hover:not(:disabled){background:var(--soft)}.btn.pri{background:var(--lime);border:0;color:var(--ink);font-weight:800}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.sm2{padding:6px 11px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+label.f{display:block;font-size:13px;color:var(--mut);margin-top:12px}
+input,select{width:100%;background:#f7fbf9;color:var(--txt);border:1px solid #cfe3d8;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;margin-top:6px}
+input[type=checkbox],input[type=radio]{width:auto;margin:0 8px 0 0;accent-color:#131313}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th{color:var(--mut);font-size:10px;letter-spacing:1.4px;text-transform:uppercase;text-align:left;padding:6px 6px}td{padding:8px 6px;border-top:1px solid var(--line)}
+td input{width:110px;margin:0;padding:7px 9px}.scroll{max-height:420px;overflow:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:16px}
+.kpi{font-size:32px;font-weight:800;margin:6px 0}
+.chartrow{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin:9px 0;font-size:13px}.chartrow .bar{height:12px;background:linear-gradient(90deg,#e9f58a,var(--g));border-radius:99px;min-width:2px}
+.narrow{max-width:470px;margin:50px auto}.hidden{display:none!important}
+.gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.gauge{background:#f7fbf9;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}.gauge b{display:block;font-size:24px}.gauge span{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#cfe0d6;margin-right:8px}.dot.on{background:var(--g)}.dot.bad{background:var(--bad)}
+#notice{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#131313;color:#fff;border-radius:14px;padding:11px 18px;font-size:14px;display:none;z-index:9;max-width:90vw}#notice.error{background:#b42318}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}.steps li{counter-increment:s;display:flex;gap:10px;margin:7px 0;color:var(--txt)}.steps li::before{content:counter(s);flex:0 0 24px;height:24px;border-radius:50%;background:var(--soft);color:var(--g2);font-weight:700;display:grid;place-items:center;font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:3px 11px;font-size:11px;font-weight:700;letter-spacing:1.4px;background:#eef3f0;color:var(--mut)}.pill.ok{background:var(--lime);color:var(--ink)}.pill.set{background:#fff8e8;color:#a86a00}.pill.bad{background:#fff1f0;color:#b42318}
+.livebig{font-size:54px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}.livebig small{font-size:18px;color:var(--mut);margin-left:6px;font-weight:600}
+canvas.chart{width:100%;height:150px;background:#f7fbf9;border:1px solid var(--line);border-radius:14px;display:block}
+.warnbox{border:1px solid #f3d28a;background:#fff8e8;border-radius:16px;padding:14px 16px;margin-bottom:14px}.warnbox.bad{border-color:#f5b5ae;background:#fff1f0}
+.warnbox b{display:block;margin-bottom:4px}.warnbox .thumb{margin-top:10px}
+.good{color:#067a55}.badtxt{color:#b42318}
+.verdict{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:16px;margin:4px 0 6px}.verdict i{font-style:normal;flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--g)}.verdict.bad i{background:var(--bad)}
+.msr{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;font-size:13px;margin:7px 0}.msr .meter i.bad{background:var(--bad)}
+.imgbox{margin-top:10px;background:#0e1a14;border-radius:14px;display:grid;place-items:center;overflow:hidden;min-height:120px}.imgbox img{max-width:100%;max-height:320px;display:block}.imgbox img.rot{transform:rotate(180deg)}
+.imgwrap{position:relative;display:inline-block;line-height:0}.imgwrap.rot{transform:rotate(180deg)}.imgwrap img{max-width:100%;max-height:320px;transform:none!important}
+.roi{position:absolute;border:3px solid #d8ed28;box-shadow:0 0 0 9999px #0008;pointer-events:none}
+.chipbtn{border:1px solid #cfe3d8;background:#fff;border-radius:99px;padding:8px 14px;font-weight:600;cursor:pointer;font-family:inherit;font-size:14px}.chipbtn.on{background:var(--soft);border-color:var(--ink);color:var(--ink)}
+.cnt{font-size:11px;color:var(--mut);display:block;font-weight:500}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}.th{flex:0 0 96px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;overflow:hidden;font-size:11px;text-align:center}.th.on{border-color:var(--ink)}.th.bad{border-color:#f5b5ae}.th.on.bad{border-color:var(--bad)}
+.th .im{height:64px;background:#0e1a14;display:grid;place-items:center;color:#789;font-size:11px}.th .im img{width:100%;height:64px;object-fit:cover}.th .im img.rot{transform:rotate(180deg)}.th div.t{padding:4px 2px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}.tile{background:#f7fbf9;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}.tile b{display:block;font-size:17px;letter-spacing:0;text-transform:none;color:var(--txt)}
+.out{white-space:pre-wrap;background:#f7fbf9;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;min-height:42px;margin-top:8px}
+.logbox{background:#0e1a14;color:#d6efe2;border-radius:14px;padding:12px;height:62vh;overflow:auto;font:12.5px/1.5 Consolas,"Cascadia Mono",monospace}
+.logbox div{white-space:pre-wrap;word-break:break-word}.logbox .w{color:#fbd38d}.logbox .e{color:#ff9b93}.logbox .d{color:#7f9a8b}.logbox .src{opacity:.75}
+.bar2{display:grid;grid-template-columns:120px 1fr 50px;gap:8px;align-items:center;font-size:12px;margin:4px 0}.bar2 .meter{height:8px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary.h2{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);font-weight:600;margin:0}
+summary.h2::after{content:"+";float:right;font-size:16px;color:var(--ink)}details[open]>summary.h2::after{content:"-"}
+details.sub{margin:10px 0}details.sub>summary{padding:6px 0;color:var(--mut);font-size:13px}details.inl{display:inline-block}details.inl>summary{display:inline-block}
+details[open]>summary.h2{margin-bottom:12px}
+body{max-width:1280px}.sm,.muted.sm{font-size:14px;line-height:1.45}
+.hint{font-size:14px;line-height:1.4;color:var(--mut);margin:2px 0 10px}
+.cols{column-width:360px;column-gap:16px}.cols>.card{break-inside:avoid;margin:0 0 16px;display:block;box-sizing:border-box}.cols>.wide{column-span:all}
+.logo .tile{width:48px;height:48px;border-radius:11px;background:var(--lime);display:grid;place-items:center;flex:none}.logo .tile img{width:30px;display:block}
+.logo .wm{height:27px;display:block}.logo .tg{height:8px;display:block;margin-top:6px;opacity:.7}
+.stat.name{display:flex;gap:10px;align-items:center}.stat.name>div{min-width:0}.pimg{width:54px;height:54px;object-fit:contain;display:block}
+.pbadge{width:54px;height:54px;border-radius:50%;background:var(--lime);display:grid;place-items:center;font:900 26px Impact,"Arial Narrow",sans-serif;color:var(--ink)}
+.salenote{background:var(--soft);border:1px solid var(--lime);border-radius:12px;padding:9px 13px;font-weight:600;margin:6px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}.seg button{border:0;background:#fff;padding:6px 15px;cursor:pointer;font:inherit}.seg button.on{background:var(--ink);color:var(--lime)}
+canvas.rev{width:100%;height:auto;display:block}canvas.share{width:100%;max-width:300px;height:auto;display:block;margin:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+table.who td{padding:9px 10px;font-size:15px;vertical-align:top}.netrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lockup{display:flex;align-items:center;gap:16px;background:var(--lime);padding:11px 22px 11px 16px;border-radius:14px}
+.lockup .mk{height:44px;display:block;flex:none}.lockup .txt{display:flex;flex-direction:column}.lockup .wm{width:184px;height:auto;display:block}.lockup .tg{width:184px;height:auto;display:block;margin-top:7px}
+@media(max-width:520px){.lockup{gap:11px;padding:9px 14px 9px 11px}.lockup .mk{height:36px}.lockup .wm,.lockup .tg{width:140px}}
+.netpick{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 13px;margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit;text-align:left;color:var(--txt)}.netpick:hover{background:var(--soft)}
+.netlist{max-height:270px;overflow:auto;margin:8px 0 12px}.devrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.devrow b{min-width:110px}
+.logo{display:flex;align-items:center;gap:16px}.logo .tile{width:54px;height:54px;border-radius:13px;background:var(--lime);display:grid;place-items:center;flex:none}.logo .tile img{width:32px;display:block}
+.logo .wm{width:178px;height:auto;display:block}
+@media(max-width:520px){.logo{gap:11px}.logo .tile{width:44px;height:44px;border-radius:11px}.logo .tile img{width:26px}.logo .wm{width:140px}}
+.collectbox{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+</style></head>
+<body>
+<header><div class="logo"><div class="tile"><img src="/assets/mark.svg" alt=""></div><img class="wm" src="/assets/wordmark.svg" alt="MassVision"></div>
+<nav><button class="selected" data-page="customer">Station</button><button data-page="seller">Sales</button><button data-page="setuppage">Setup</button><button data-page="devices" style="margin-inline-start:16px">Devices</button><button data-page="logs">Logs<span id="logBadge" class="badge hidden">0</span></button><button id="logout" class="hidden">Sign out</button></nav></header>
+<div class="chips"><span class="chip wait" id="cScale">Scale</span><span class="chip wait" id="cCam">Camera link</span><span class="chip wait" id="cModel">Model</span></div>
+
+<section id="welcome" class="hidden"><div class="card narrow"><h1>Welcome</h1><p class="muted">Create the seller account. This step works only on this computer.</p>
+<form id="setupForm"><label class="f">Username<input id="setupUser" required minlength="2" value="owner"></label>
+<label class="f">Password (6+ characters)<input id="setupPassword" type="password" required minlength="6" autocomplete="new-password"></label>
+<div class="row"><button class="btn pri">Create account</button></div></form></div></section>
+<section id="login" class="hidden"><div class="card narrow"><h1>Seller sign in</h1><p class="muted">Needed to change prices, set up devices and confirm sales.</p>
+<form id="loginForm"><label class="f">Username<input id="loginUser" required value="owner" autocomplete="username"></label><label class="f">Password<input id="loginPassword" type="password" required autocomplete="current-password"></label>
+<label class="f"><input type="checkbox" id="keepIn" checked>Keep me signed in on this computer</label>
+<div class="row"><button class="btn pri">Sign in</button></div></form></div></section>
+
+<section id="customer" class="page">
+<p class="hero">Put one fruit or vegetable on the scale. It is identified and sold automatically.</p>
+<div id="problemBox" class="warnbox bad hidden"><b id="problemTitle">The camera could not identify the item</b><div id="problemText"></div><div id="problemHint" class="muted sm" style="margin-top:4px"></div><div id="problemThumb" class="thumb"></div></div>
+<div id="calNote" class="warnbox hidden"><b>The scale needs calibrating</b>Open Devices &rsaquo; Calibrate, press Tare, then add a known weight. Until then it will not show weights.</div>
+<div class="grid"><div class="card hero-card wide">
+<div class="ringw" id="ring"><svg viewBox="0 0 120 120"><circle class="rbg" cx="60" cy="60" r="52"/><circle class="rfg" id="rfg" cx="60" cy="60" r="52"/></svg>
+<div class="ringIn"><div><div class="big" id="weight">0.000<small>kg</small></div><div class="state" id="stateTxt">EMPTY</div></div></div></div>
+<div class="side">
+<div class="stats"><div class="stat name"><span id="pimgBox"></span><div><label>Product</label><b id="identified">-</b></div></div><div class="stat"><label>Price / kg</label><b id="unitPrice">-</b></div><div class="stat"><label>Total (SAR)</label><b id="total">-</b></div></div>
+<div><div class="mrow"><span id="confidence">Waiting for an item</span><span id="confPct"></span></div><div class="meter"><i id="confidenceBar"></i></div></div>
+<div id="saleNote" class="salenote hidden"></div>
+<div class="row"><select id="manualProduct" style="max-width:220px;margin:0"></select><button id="manualBtn" class="btn">Change item</button><button id="cancelSale" class="btn hidden">Cancel sale</button></div>
+</div></div></div></section>
+
+<section id="seller" class="page hidden">
+<div class="kpis"><div class="card"><h2>Revenue (SAR)</h2><div class="kpi" id="rev">-</div></div><div class="card"><h2>Transactions</h2><div class="kpi" id="nSales">-</div></div><div class="card"><h2>Kilograms sold</h2><div class="kpi" id="kg">-</div></div><div class="card"><h2>Average sale</h2><div class="kpi" id="average">-</div></div></div>
+<div class="grid"><div class="card wide"><div class="row" style="justify-content:space-between;margin:0 0 8px"><h2 style="margin:0">Revenue (SAR)</h2><div class="seg" id="revSeg"><button data-r="day" class="on">Today</button><button data-r="14">14 days</button></div></div><canvas id="revChart" class="rev" width="1100" height="300"></canvas></div>
+<div class="card"><h2>Share by fruit</h2><canvas id="shareChart" class="share" width="300" height="260"></canvas><div id="shareLegend" class="legend"></div></div>
+<div class="card"><h2>Best sellers</h2><div id="bestSellers" class="muted">No sales yet</div></div><div class="card"><h2>Daily sales</h2><div id="dailySales" class="muted">No sales yet</div></div>
+<div class="card wide"><h2>Products and prices (SAR / kg)</h2><div class="scroll"><table><thead><tr><th>Product</th><th>Price</th><th></th></tr></thead><tbody id="catalog"></tbody></table></div>
+<form id="newProduct" class="row"><input id="newName" placeholder="New fruit name" required style="max-width:230px;margin:0"><input id="newPrice" placeholder="SAR per kg" required style="max-width:140px;margin:0"><button class="btn pri">Add fruit</button></form><p class="hint" style="margin:6px 0 0">Other fruit can be added here and picked by hand on the Station page.</p></div>
+<div class="card wide"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent sales</h2><button id="exportBtn" class="btn">Export CSV</button></div><div class="scroll"><table><thead><tr><th>Date</th><th>Product</th><th>Weight</th><th>Price/kg</th><th>Total</th><th>Source</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
+</div></section>
+
+<section id="devices" class="page hidden">
+<div class="cols">
+<div class="card wide"><div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">Live scale</h2><span id="lvState" class="pill">NO SIGNAL</span></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:center">
+<div><div class="livebig" id="lvVal">-<small id="lvUnit"></small></div>
+<div class="tiles"><div class="tile">Raw reading<b id="lvRaw">-</b></div><div class="tile">Noise<b id="lvNoise">-</b></div><div class="tile" id="lvThrTile" style="cursor:pointer" title="Click to change">Detect at<b id="lvThr">-</b></div></div>
+<div class="mrow"><span>Stability</span><span id="lvStabTxt"></span></div><div class="meter"><i id="lvStab"></i></div></div>
+<canvas id="lvChart" class="chart" width="900" height="300"></canvas></div>
+<div class="row"><button id="bTare" class="btn pri">Tare (platform empty)</button><button id="bNoise" class="btn">Learn noise (20 s)</button><button id="bCalReset" class="btn">Reset calibration</button><span id="lvMsg" class="muted sm"></span></div></div>
+
+<div class="card"><h2>Weighing speed</h2>
+<label class="row" style="margin:6px 0"><input type="radio" name="wmode" value="fast" checked><b>Fast</b></label><div class="hint" style="margin:0 0 6px 26px">Faster: the photo is taken as soon as the item lands and the camera checks up to 2 times. A little less accurate.</div>
+<label class="row" style="margin:6px 0"><input type="radio" name="wmode" value="accurate"><b>Careful</b></label><div class="hint" style="margin:0 0 6px 26px">More accurate weight and recognition: waits for the weight to settle and the camera checks up to 3 times. Takes a little more time.</div></div>
+
+<div class="card"><h2>Calibrate</h2>
+<p class="hint">Empty platform, press Tare. Then put a known weight on it.</p>
+<label class="f">Known weight (grams)<input type="number" id="calG" min="1" max="10000" value="500"></label>
+<div class="row"><button id="bOne" class="btn pri">Calibrate with this weight</button></div><h3>Several weights (more accurate)</h3><div class="row"><button id="bAdd" class="btn">Add sample</button><button id="bApply" class="btn">Apply fit</button></div>
+<table><thead><tr><th>Real</th><th>Read</th><th>Error</th><th></th></tr></thead><tbody id="calRows"></tbody></table>
+<div id="calFit" class="muted sm" style="margin-top:8px">Tare, place a weight, enter its real grams.</div>
+<div class="row"><button id="bCsv" class="btn sm2">Download CSV</button><button id="bClr" class="btn sm2">Clear samples</button></div></div>
+
+<div class="card"><h2>Camera test</h2>
+<p class="hint">Every test shot is saved below.</p>
+<div class="row"><button id="bShot" class="btn pri">Take test photo</button><label class="sm muted" style="margin:0"><input type="checkbox" id="swRot" checked>Rotate picture 180° (camera is upside down)</label></div>
+<div id="dgPanel" class="muted">No camera shots yet.</div>
+<div id="dgThumbs" class="thumbs"></div>
+<div class="row"><button id="dgClear" class="btn sm2">Clear history</button></div></div>
+
+<div class="card"><h2>Picture area (what the model looks at)</h2>
+<p class="hint">The model only looks inside the square. Cover the platform and nothing else.</p>
+<div id="roiBox" class="imgbox muted sm">Take a test photo first.</div>
+<label class="f">Left-right<input type="range" id="roiX" min="0" max="640" step="5"></label>
+<label class="f">Up-down<input type="range" id="roiY" min="0" max="480" step="5"></label>
+<label class="f">Size<input type="range" id="roiS" min="96" max="480" step="5"></label>
+<div class="row"><button id="roiSave" class="btn pri">Save area</button><button id="roiReset" class="btn">Reset (middle square)</button><span id="roiTxt" class="muted sm"></span></div></div>
+
+<div class="card"><h2>Teach the camera</h2>
+<p class="hint">About 30 photos per fruit, plus 30 of &ldquo;other&rdquo; (empty platform, a hand).</p>
+<div class="collectbox"><label class="row" style="margin:6px 0"><input type="checkbox" id="collectOn"><b>Collect photos while selling</b></label>
+<div id="collectInfo" class="hint">Every item you weigh is saved as a photo on this computer.</div></div>
+<div id="trLabels" class="row"></div>
+<div class="row"><button id="trShot" class="btn pri">Take photo &amp; save</button><button id="trUndo" class="btn sm2" disabled>Undo last</button></div>
+<label class="row" style="margin:6px 0"><input type="checkbox" id="trKeys"><b>Keyboard mode</b> <span class="muted sm">&rarr; or Space = photo &nbsp; &larr; = undo &nbsp; 1-6 = item &nbsp; (camera stays awake)</span></label>
+<div id="trMsg" class="muted sm">Choose an item, put it on the platform, press Take photo.</div>
+<div id="trLast" class="imgbox hidden"></div>
+<p class="muted sm">Photos are kept on this computer in <b>3_Data\training</b>.</p></div>
+
+<div class="card"><h2>Board status</h2>
+<canvas id="tmpChart" class="chart" width="900" height="300"></canvas>
+<div class="tiles"><div class="tile">Scale board<b id="tScale">-</b></div><div class="tile">Camera board<b id="tCam">-</b></div><div class="tile">Wi-Fi signal<b id="tRssi">-</b></div><div class="tile">Channel<b id="tCh">-</b></div></div>
+<div id="vitals" class="tiles"></div>
+<p class="hint">Green: cool. Amber: warm. Red: hot.</p>
+<div class="row"><button id="bHealth" class="btn sm2">Read camera health now</button><button id="bTCsv" class="btn sm2">Download CSV</button><button id="bTClr" class="btn sm2">Reset history</button></div></div>
+
+<div class="card"><h2>Tools</h2>
+<div class="row"><button class="btn" data-cmd="inet">Internet test</button><button class="btn" data-cmd="sd">SD card test</button><button class="btn" data-cmd="health">Camera link / health</button></div>
+<div class="row"><button class="btn" data-cmd="tft" data-arg="colors">Screen colours</button><button class="btn" data-cmd="tft" data-arg="names">Show logo</button><button class="btn" data-cmd="tft" data-arg="clear">Clear screen</button><button class="btn" data-cmd="tft" data-arg="demo">Screen demo</button><button class="btn" data-cmd="tft" data-arg="inv0">Normal colours</button><button class="btn" data-cmd="tft" data-arg="inv1">Invert colours</button></div>
+<div class="muted sm" style="margin-top:8px">Screen direction (saved on the scale; the green TOP bar must be at the top)</div>
+<div class="row"><button class="btn" data-cmd="tft" data-arg="rot0">Portrait 1</button><button class="btn" data-cmd="tft" data-arg="rot2">Portrait 2</button><button class="btn" data-cmd="tft" data-arg="rot1">Wide 1</button><button class="btn" data-cmd="tft" data-arg="rot3">Wide 2 (original)</button></div>
+<div class="row"><button class="btn" data-cmd="reboot">Restart scale board</button></div>
+<div id="sysOut" class="out muted">Results appear here.</div></div>
+</div></section>
+
+<section id="setuppage" class="page hidden">
+<div class="cols">
+<div class="card"><h2>Add a Wi-Fi network</h2>
+<label class="f">USB port<select id="usbPort"><option value="">Click Detect</option></select></label>
+<div class="row"><button id="usbRefresh" class="btn">Detect devices</button><button id="wifiScan" class="btn">Scan for networks</button></div>
+<div id="scanInfo" class="hint"></div>
+<div id="scanList" class="netlist"></div>
+<label class="f">Wi-Fi name<input id="usbSsid" maxlength="32" autocomplete="off" list="knownNets" placeholder="Pick a network above"></label><datalist id="knownNets"></datalist>
+<label class="f">Wi-Fi password<input id="usbPassword" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="Type once; remembered on this computer"></label>
+<label class="f">This computer's address<input id="usbHost" placeholder="detected automatically" oninput="window.__hostEdited=true"></label>
+<div class="row"><button id="usbPairBtn" class="btn pri">Add network to the scale</button></div>
+<div id="usbProgress" class="muted" role="status"></div></div>
+
+<div class="card"><h2>Saved networks</h2>
+<p class="hint">The scale keeps up to 4. Switch between them any time.</p>
+<div id="netList" class="muted">None yet.</div></div>
+
+<div class="card"><h2>Connected devices</h2><div id="devList" class="muted">Looking...</div></div>
+
+<div class="card"><h2>Advanced · where the model runs</h2>
+<label class="row" style="margin:6px 0"><input type="radio" name="infer" value="device" checked>Camera board</label>
+<label class="row" style="margin:6px 0"><input type="radio" name="infer" value="laptop">This computer, when connected</label>
+<div id="inferInfo" class="hint"></div></div>
+</div></section>
+
+<section id="logs" class="page hidden">
+<div class="card"><div class="row" style="margin-top:0">
+<select id="lgLevel" style="width:auto;margin:0"><option value="info">Info and above</option><option value="warn">Warnings and errors</option><option value="error">Errors only</option><option value="debug">Everything</option></select>
+<select id="lgSrc" style="width:auto;margin:0"><option value="">All parts</option><option value="server">Server</option><option value="scale">Scale board</option><option value="camera">Camera board</option><option value="app">This page</option><option value="usb">USB</option></select>
+<label class="sm muted" style="margin:0"><input type="checkbox" id="lgPause">Pause</label>
+<button id="lgCopy" class="btn sm2">Copy</button><a id="lgDl" class="btn sm2" style="text-decoration:none">Download file</a><button id="lgClear" class="btn sm2">Clear view</button>
+<span id="lgInfo" class="muted sm"></span></div>
+<div id="logBox" class="logbox"></div>
+<p class="muted sm">Everything is also saved on this computer in <b>3_Data\logs\massvision.log</b>.</p></div></section>
+<div id="notice" role="status"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let token=LS.get("fs_token","")||sessionStorage.getItem("freshscale_token")||"",current=null,page="customer",afterLogin="customer",hw=null,settings={},pwSaved=false;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function message(s,error=false){const n=$("#notice");n.textContent=s;n.className=error?"error":"";n.style.display="block";clearTimeout(message.t);message.t=setTimeout(()=>n.style.display="none",5500)}
+/* ---- everything that goes wrong in this page is also written to the Logs page / log file */
+const sentLogs={};
+function clientLog(msg,level="error"){const now=Date.now();if(sentLogs[msg]&&now-sentLogs[msg]<30000)return;sentLogs[msg]=now;try{fetch("/api/client-log",{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({level,msg:String(msg).slice(0,480)}),keepalive:true}).catch(()=>{})}catch(e){}}
+window.addEventListener("error",e=>clientLog("Page error: "+e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")"));
+window.addEventListener("unhandledrejection",e=>clientLog("Page error: "+((e.reason&&e.reason.message)||e.reason)));
+function saveToken(t,keep){token=t;if(keep){LS.set("fs_token",t);sessionStorage.removeItem("freshscale_token")}else{sessionStorage.setItem("freshscale_token",t);LS.del("fs_token")}}
+function dropToken(){token="";LS.del("fs_token");sessionStorage.removeItem("freshscale_token");$("#logout").classList.add("hidden");if(page!=="customer")renderPage(page)}
+async function req(path,opts={}){const h={"Content-Type":"application/json",...(opts.headers||{})};if(token)h.Authorization="Bearer "+token;
+ let r;try{r=await fetch(path,{...opts,headers:h})}catch(e){throw Error("Cannot reach the MassVision server")}
+ if(!r.ok){let m;try{m=(await r.json()).detail}catch(e){m=r.statusText}m=(typeof m==="string"?m:JSON.stringify(m))||("HTTP "+r.status);if(r.status===401&&token&&path!=="/api/auth/login")dropToken();throw Error(m)}
+ return opts.raw?r:r.json()}
+/* ---- settings remembered on this computer */
+let pending={},saveT=0;
+function saveSetting(k,v){settings[k]=v;pending[k]=String(v);clearTimeout(saveT);saveT=setTimeout(async()=>{const values=pending;pending={};try{await req("/api/settings",{method:"PUT",body:JSON.stringify({values})})}catch(e){}},400)}
+async function loadSettings(){try{settings=await req("/api/settings");pwSaved=!!settings.wifi_password_saved;
+ if(settings.wifi_ssid&&!$("#usbSsid").value)$("#usbSsid").value=settings.wifi_ssid;
+ $("#knownNets").replaceChildren(...(settings.networks||[]).map(n=>{const o=document.createElement("option");o.value=n.ssid;return o}));
+ if(!window.__ip&&settings.server_ip&&!$("#usbHost").value)$("#usbHost").value=settings.server_ip;
+ if(settings.known_weight)$("#calG").value=settings.known_weight;
+ $("#swRot").checked=settings.rotate_diag!=="0";
+ try{samples=JSON.parse(settings.cal_samples||"[]")}catch(e){samples=[]}
+ $("#usbPassword").placeholder=pwSaved?"Saved on this computer - leave empty to reuse":"Type once; remembered on this computer";renderCal();renderNets();const inf=settings.inference||"device";document.querySelectorAll("input[name=infer]").forEach(r=>r.checked=(r.value===inf));updateInferInfo();$("#collectOn").checked=(settings.collect_photos==="1");updateCollect();document.querySelectorAll("input[name=wmode]").forEach(r=>r.checked=(r.value===(settings.weigh_mode==="accurate"?"accurate":"fast")))}catch(e){}}
+document.querySelectorAll("input[name=wmode]").forEach(r=>r.onchange=()=>{if(r.checked)saveSetting("weigh_mode",r.value)});
+async function updateCollect(){const el=$("#collectInfo");if(!el||!token)return;try{const c=await req("/api/collect");el.textContent=c.enabled?c.total+" photos saved ("+c.today+" today). Keep the app running.":(c.total?c.total+" photos saved so far. Switch on to collect more.":"Every item you weigh is saved as a photo on this computer.")}catch(e){}}
+$("#collectOn").onchange=()=>{saveSetting("collect_photos",$("#collectOn").checked?"1":"0");setTimeout(updateCollect,900)};
+function updateInferInfo(){const el=$("#inferInfo");if(!el)return;const want=(document.querySelector("input[name=infer]:checked")||{}).value||"device";const h=hw||{};
+ el.textContent=want==="laptop"?(h.laptop_model===false?"The computer's model is not ready, so the camera board will keep doing it.":(h.scale_online?"The picture is sent to this computer and the model runs here.":"The scale is offline now; it will use this computer when it connects.")):"The camera board runs the model."}
+document.querySelectorAll("input[name=infer]").forEach(r=>r.onchange=()=>{if(r.checked){saveSetting("inference",r.value);updateInferInfo()}});
+/* ---- pages */
+const AUTH_PAGES=["seller","devices","setuppage","logs"];
+function renderPage(next){page=next;LS.set("fs_page",next);document.querySelectorAll("nav [data-page]").forEach(e=>e.classList.toggle("selected",e.dataset.page===next));document.querySelectorAll(".page").forEach(e=>e.classList.toggle("hidden",e.id!==next));$("#login").classList.add("hidden");$("#welcome").classList.add("hidden");
+ if(AUTH_PAGES.includes(next)&&!token){afterLogin=next;$("#login").classList.remove("hidden");$("#"+next).classList.add("hidden");return}
+ if(next==="seller")loadSeller();if(next==="devices")enterDevices();if(next==="setuppage")loadSetup();if(next==="logs")enterLogs()}
+document.querySelectorAll("nav [data-page]").forEach(b=>b.onclick=()=>renderPage(b.dataset.page));
+$("#logout").onclick=async()=>{try{await req("/api/auth/logout",{method:"POST"})}catch(e){}dropToken();renderPage("customer");message("Signed out")};
+$("#setupForm").onsubmit=async e=>{e.preventDefault();try{await req("/api/setup/initialize",{method:"POST",body:JSON.stringify({username:$("#setupUser").value,password:$("#setupPassword").value})});$("#welcome").classList.add("hidden");document.querySelectorAll("nav button").forEach(b=>b.disabled=false);$("#loginUser").value=$("#setupUser").value;$("#login").classList.remove("hidden");message("Account created. Sign in to continue.")}catch(err){message(err.message,true)}};
+$("#loginForm").onsubmit=async e=>{e.preventDefault();try{const r=await req("/api/auth/login",{method:"POST",body:JSON.stringify({username:$("#loginUser").value,password:$("#loginPassword").value})});saveToken(r.token,$("#keepIn").checked);LS.set("fs_user",r.username);$("#loginPassword").value="";$("#logout").classList.remove("hidden");await loadSettings();renderPage(AUTH_PAGES.includes(afterLogin)?afterLogin:(AUTH_PAGES.includes(page)?page:"customer"));message("Welcome")}catch(err){message(err.message,true)}};
+/* ---- station */
+async function refreshProducts(){const p=await req("/api/products");$("#manualProduct").replaceChildren(...p.filter(x=>x.active).map(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;return o}))}
+function chip(el,text,cls){el.textContent=text;el.className="chip "+cls}
+const imgCache={},probeTries={};
+async function diagImg(d){if(!d.has_image)return null;if(imgCache[d.id])return imgCache[d.id];const r=await req("/api/diagnostics/"+d.id+"/image",{raw:true});return imgCache[d.id]=URL.createObjectURL(await r.blob())}
+async function problemThumb(id){const box=$("#problemThumb");if(!token){box.textContent="";return}
+ if(imgCache[id]){box.innerHTML='<img src="'+imgCache[id]+'" style="max-width:220px;border-radius:10px;transform:rotate(180deg)">';return}
+ if((probeTries[id]||0)>=8)return;probeTries[id]=(probeTries[id]||0)+1;
+ try{const list=await req("/api/diagnostics?limit=3");const d=list.find(x=>x.id===id);if(d&&d.has_image){await diagImg(d);problemThumb(id)}}catch(e){}}
+function renderStation(s){current=s;const fresh=Date.now()/1000-s.updated<12,valid=fresh&&s.stable;
+ const kg=s.weight_g/1000;$("#weight").firstChild.textContent=kg.toFixed(3);
+ const ring=$("#ring");ring.className="ringw "+(valid?"ok":fresh&&s.weight_g>=5?"set":"");
+ $("#rfg").style.strokeDasharray=(Math.min(1,kg/5)*326.7).toFixed(1)+" 326.7";
+ const uncal=s.calibrated===false&&fresh;$("#calNote").classList.toggle("hidden",!uncal);
+ $("#stateTxt").textContent=!fresh?"WAITING FOR SCALE":uncal?"NEEDS CALIBRATION":s.weight_g<5?"EMPTY":valid?(s.product_id?"IDENTIFIED":"IDENTIFYING…"):"SETTLING…";
+ $("#identified").textContent=s.name||"-";$("#unitPrice").textContent=s.price_kg||"-";$("#total").textContent=s.total||"-";
+ $("#confidence").textContent=s.source==="camera"?"Recognised by the camera":s.source==="manual"?"Selected by the seller":valid?"Camera is looking…":"Waiting for an item";
+ const pct=s.confidence?Math.round(s.confidence*100):0;$("#confPct").textContent=pct?pct+"%":"";$("#confidenceBar").style.width=pct+"%";
+ const pr=s.problem&&valid&&!s.product_id?s.problem:null;$("#problemBox").classList.toggle("hidden",!pr);
+ if(pr){$("#problemText").textContent=pr.text;$("#problemHint").textContent=pr.hint||"";problemThumb(pr.id)}
+ setProd(s);const rec=!!(s.sale&&s.sale.recorded);$("#saleNote").classList.toggle("hidden",!rec);if(rec)$("#saleNote").textContent="Sold · "+s.sale.total+" SAR recorded";
+ $("#cancelSale").classList.toggle("hidden",!(rec&&token))}
+const FRUIT=["banana","apple","orange","tomato","cucumber","potato"];
+function setProd(s){const box=$("#pimgBox"),id=s.product_id||"";if((box.dataset.k||"")===id)return;box.dataset.k=id;box.replaceChildren();if(!id)return;
+ if(FRUIT.includes(id)){const im=document.createElement("img");im.className="pimg";im.alt=id;im.src="/assets/fruit/"+id+".png";box.append(im)}
+ else{const b=document.createElement("div");b.className="pbadge";b.textContent=(s.name||id).charAt(0).toUpperCase();box.append(b)}}
+async function refresh(){try{renderStation(await req("/api/station"))}catch(e){chip($("#cScale"),"Server offline","bad")}}
+$("#manualBtn").onclick=async()=>{if(!token){renderPage("seller");return}try{if(!current||!current.session)throw Error("Wait for a stable weight");await req("/api/station/manual",{method:"POST",body:JSON.stringify({session:current.session,product_id:$("#manualProduct").value})});await refresh();message("Item changed · sale updated")}catch(e){message(e.message,true)}};
+$("#cancelSale").onclick=async()=>{if(!confirm("Cancel this sale?"))return;try{await req("/api/station/cancel",{method:"POST"});await refresh();message("Sale cancelled")}catch(e){message(e.message,true)}};
+/* ---- sales */
+function cell(t){const e=document.createElement("td");e.textContent=String(t);return e}
+function bars(id,rows,lk,vk){const el=$(id);el.replaceChildren();if(!rows.length){el.textContent="No sales yet";return}const hi=Math.max(1,...rows.map(r=>Number(r[vk])));rows.forEach(r=>{const d=document.createElement("div");d.className="chartrow";const n=document.createElement("span");n.textContent=r[lk];const w=document.createElement("div");const b=document.createElement("div");b.className="bar";b.style.width=Math.max(2,Number(r[vk])/hi*100)+"%";w.append(b);const v=document.createElement("span");v.className="muted";v.textContent=Number(r[vk]).toFixed(2)+" SAR";d.append(n,w,v);el.append(d)})}
+async function loadSeller(){if(!token)return;try{const [a,s,p]=await Promise.all([req("/api/analytics"),req("/api/sales?limit=1000"),req("/api/products")]);
+ $("#rev").textContent=a.revenue.toFixed(2);$("#nSales").textContent=a.count;$("#kg").textContent=a.weight_kg.toFixed(3);$("#average").textContent=(a.count?a.revenue/a.count:0).toFixed(2);
+ bars("#bestSellers",a.top,"product_name","revenue");bars("#dailySales",a.trend.slice().reverse(),"day","revenue");
+ const tb=$("#catalog");tb.replaceChildren();p.filter(it=>it.active).forEach(it=>{const tr=document.createElement("tr");const pc=document.createElement("td");const inp=document.createElement("input");inp.value=it.price_kg;inp.setAttribute("aria-label","Price for "+it.name);pc.append(inp);const ac=document.createElement("td");const b=document.createElement("button");b.textContent="Save";b.className="btn";b.onclick=async()=>{try{await req("/api/products/"+encodeURIComponent(it.id),{method:"PUT",body:JSON.stringify({price_kg:inp.value,version:it.version})});message("Updated "+it.name);await refreshProducts();await loadSeller()}catch(e){message(e.message,true)}};ac.append(b);tr.append(cell(it.name),pc,ac);tb.append(tr)});
+ SALES=s;drawCharts();
+ const rows=$("#salesRows");rows.replaceChildren();s.forEach(x=>{const tr=document.createElement("tr");[new Date(x.created*1000).toLocaleString(),x.product_name,(x.weight_g/1000).toFixed(3)+" kg",x.price_kg,x.total,x.source].forEach(v=>tr.append(cell(v)));rows.append(tr)})}
+ catch(e){message(e.message,true)}}
+$("#newProduct").onsubmit=async e=>{e.preventDefault();try{await req("/api/products",{method:"POST",body:JSON.stringify({name:$("#newName").value,price_kg:$("#newPrice").value})});$("#newName").value="";$("#newPrice").value="";message("Product added");await refreshProducts();await loadSeller()}catch(e){message(e.message,true)}};
+$("#exportBtn").onclick=async()=>{try{const r=await req("/api/sales.csv",{raw:true});download(await r.blob(),"freshscale-sales.csv")}catch(e){message(e.message,true)}};
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+/* ---- sales charts (canvas, no library) */
+let SALES=[],revMode="day";
+const PAL=["#d8ed28","#131313","#8c927a","#b7c27a","#eef79a","#565b4a","#c9cdb8"];
+function drawCharts(){drawRevenue();drawShare()}
+function drawRevenue(){const cv=$("#revChart");if(!cv)return;const x=cv.getContext("2d"),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+ const now=new Date();let n,label,key;const vals=[];
+ if(revMode==="day"){n=24;for(let i=0;i<n;i++)vals.push(0);SALES.forEach(r=>{const d=new Date(r.created*1000);if(d.toDateString()===now.toDateString())vals[d.getHours()]+=+r.total});label=i=>i%3===0?String(i).padStart(2,"0")+":00":""}
+ else{n=14;for(let i=0;i<n;i++)vals.push(0);SALES.forEach(r=>{const d=new Date(r.created*1000);const k=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);if(k>=0&&k<n)vals[n-1-k]+=+r.total});
+  label=i=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(n-1-i));return i%2===0?d.getDate()+"/"+(d.getMonth()+1):""}}
+ const mx=Math.max(1,...vals),L=64,B=H-34,T=22,cw=(W-L-14)/n;x.font="22px Segoe UI,sans-serif";x.textBaseline="middle";
+ for(let g=0;g<=4;g++){const y=B-(B-T)*g/4;x.strokeStyle="#e4e6da";x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-8,y);x.stroke();x.fillStyle="#6b6f62";x.textAlign="right";x.fillText((mx*g/4).toFixed(mx<10?1:0),L-8,y)}
+ vals.forEach((v,i)=>{const bh=(B-T)*v/mx,bx=L+i*cw+cw*.14,bw=cw*.72;x.fillStyle="#d8ed28";x.fillRect(bx,B-bh,bw,bh);if(v>0){x.strokeStyle="#131313";x.lineWidth=2;x.strokeRect(bx,B-bh,bw,bh);x.fillStyle="#131313";x.textAlign="center";if(cw>34)x.fillText(v.toFixed(v<10?1:0),bx+bw/2,B-bh-13)}
+  x.fillStyle="#6b6f62";x.textAlign="center";x.fillText(label(i),L+i*cw+cw/2,B+18)})}
+function drawShare(){const cv=$("#shareChart");if(!cv)return;const x=cv.getContext("2d"),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);const tot={};SALES.forEach(r=>tot[r.product_name]=(tot[r.product_name]||0)+ +r.total);
+ const ent=Object.entries(tot).sort((a,b)=>b[1]-a[1]);const sum=ent.reduce((a,e)=>a+e[1],0),lg=$("#shareLegend");lg.replaceChildren();
+ if(!sum){x.fillStyle="#6b6f62";x.font="24px Segoe UI";x.textAlign="center";x.fillText("No sales yet",W/2,H/2);return}
+ let a0=-Math.PI/2;const cx=W/2,cy=H/2,R=H/2-8;ent.forEach((e,i)=>{const a1=a0+e[1]/sum*Math.PI*2;x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a1);x.closePath();x.fillStyle=PAL[i%PAL.length];x.fill();x.strokeStyle="#fff";x.lineWidth=3;x.stroke();a0=a1;
+  const li=document.createElement("span");const dot=document.createElement("i");dot.style.background=PAL[i%PAL.length];if(PAL[i%PAL.length]==="#eef79a"||PAL[i%PAL.length]==="#d8ed28")dot.style.border="1px solid #131313";li.append(dot,e[0]+" "+Math.round(e[1]/sum*100)+"%");lg.append(li)});
+ x.beginPath();x.arc(cx,cy,R*.58,0,Math.PI*2);x.fillStyle="#fff";x.fill();x.fillStyle="#131313";x.textAlign="center";x.textBaseline="middle";x.font="700 34px Segoe UI";x.fillText(sum.toFixed(2),cx,cy-8);x.font="20px Segoe UI";x.fillStyle="#6b6f62";x.fillText("SAR total",cx,cy+22)}
+document.querySelectorAll("#revSeg button").forEach(b=>b.onclick=()=>{revMode=b.dataset.r;document.querySelectorAll("#revSeg button").forEach(o=>o.classList.toggle("on",o===b));drawRevenue()});
+/* ---- commands to the scale (over Wi-Fi) */
+async function runCmd(op,arg="",wait=20){let r=await req("/api/commands",{method:"POST",body:JSON.stringify({op,arg:String(arg),wait})});
+ const t0=Date.now();while(!r.done&&Date.now()-t0<(wait+12)*1000){await sleep(600);r=await req("/api/commands/"+r.id)}
+ if(!r.done)throw Error("The scale did not answer in time");if(!r.ok)throw Error(r.error||"The scale reported an error");return r.data||{}}
+async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;if(label)btn.textContent=label;try{return await fn()}catch(e){message(e.message,true)}finally{btn.disabled=false;btn.textContent=old}}
+/* ---- hardware poll + live scale */
+const ser=[];let lastUnit="";
+const fmtUp=s=>s==null?"-":s<3600?Math.round(s/60)+" min":(s/3600).toFixed(1)+" h";
+function drawLine(cv,pts,opts={}){const x=cv.getContext("2d"),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+ if(opts.bands){const lo=opts.lo,hi=opts.hi,Y=v=>H-14-(clamp(v,lo,hi)-lo)/(hi-lo)*(H-28);x.fillStyle="#fff4e0";x.fillRect(0,Y(65),W,Y(50)-Y(65));x.fillStyle="#fdeceb";x.fillRect(0,Y(hi),W,Y(65)-Y(hi));x.fillStyle="#6a8176";x.font="22px sans-serif";x.fillText("50°",8,Y(50)-5);x.fillText("65°",8,Y(65)-5)}
+ (Array.isArray(pts[0])?pts:[pts]).forEach((line,li)=>{if(line.length<2)return;let mn=opts.lo,mx=opts.hi;if(mn==null){mn=Math.min(...line);mx=Math.max(...line);if(mx-mn<1){mx+=1;mn-=1}}
+  x.strokeStyle=(opts.colors||["#131313"])[li];x.lineWidth=4;x.lineJoin="round";x.beginPath();line.forEach((v,i)=>{const px=i/(line.length-1)*W,py=H-14-(clamp(v,mn,mx)-mn)/(mx-mn)*(H-28);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
+function renderLive(h){const pill=$("#lvState");
+ if(!h.scale_online){pill.textContent="NO SIGNAL";pill.className="pill bad";$("#lvVal").firstChild.textContent="-";return}
+ const cal=!!h.cal&&h.factor,val=h.delta==null?0:(cal?h.delta/h.factor:h.delta),unit=cal?"g":"raw";
+ if(unit!==lastUnit){ser.length=0;lastUnit=unit}
+ ser.push(val);if(ser.length>150)ser.shift();
+ $("#lvVal").firstChild.textContent=cal?val.toFixed(1):Math.round(val);$("#lvUnit").textContent=unit;
+ $("#lvRaw").textContent=h.raw==null?"-":h.raw;$("#lvNoise").textContent=h.range8==null?"-":"±"+Math.round(h.range8/2);
+ $("#lvThr").textContent=h.thr==null?"-":cal?Math.round(h.thr/Math.abs(h.factor))+" g":h.thr+" raw";
+ const stab=h.stab||150,rng=h.range8||0,pct=clamp(1-rng/stab,0,1);$("#lvStab").style.width=(pct*100)+"%";$("#lvStab").style.background=h.stable?"#a3b80b":"#f59e0b";$("#lvStabTxt").textContent=!h.present?"idle":h.stable?"stable":"settling";
+ const st=h.state||"";pill.textContent=st||"ONLINE";pill.className="pill "+(["STABLE","IDENTIFIED"].includes(st)?"ok":["SETTLING","IDENTIFYING"].includes(st)?"set":["UNCALIBRATED","RETRY"].includes(st)?"bad":"");
+ drawLine($("#lvChart"),ser);renderCal()}
+async function refreshHw(){try{const h=await req("/api/hardware");hw=h;
+ chip($("#cScale"),h.scale_online?"Scale online":"Scale offline",h.scale_online?"on":"bad");
+ chip($("#cCam"),!h.scale_online?"Camera link unknown":h.link?"Camera linked":"Camera link down",!h.scale_online?"wait":h.link?"on":"bad");
+ chip($("#cModel"),h.model_ready?"Model ready":"No model",h.model_ready?"on":"bad");
+ if(page==="devices"){renderLive(h);if((collectTick=(collectTick+1)%10)===0)updateCollect()}if(page==="setuppage"){renderDevices();renderNets()}}catch(e){}}
+$("#bTare").onclick=e=>busy(e.target,"Zeroing…",async()=>{await runCmd("tare","",15);ser.length=0;message("Zeroed")});
+$("#bNoise").onclick=e=>busy(e.target,"Keep it empty and still…",async()=>{const d=await runCmd("noise","20",40);message("Noise learned: ±"+Math.round((d.p2p||0)/2)+" raw")});
+$("#bCalReset").onclick=e=>{if(!confirm("Clear the calibration? You will have to calibrate again."))return;busy(e.target,"",async()=>{await runCmd("calreset","",10);message("Calibration cleared")})};
+$("#lvThrTile").onclick=async()=>{const cal=hw&&hw.cal&&hw.factor;const v=prompt("Detect threshold ("+(cal?"grams":"raw counts")+")",hw&&hw.thr!=null?(cal?Math.round(hw.thr/Math.abs(hw.factor)):hw.thr):"");if(v&&+v>0){try{await runCmd("thr",v,10);message("Threshold set")}catch(e){message(e.message,true)}}};
+/* ---- calibration table (kept on this computer's server, so it survives restarts) */
+let samples=[];
+function saveSamples(){saveSetting("cal_samples",JSON.stringify(samples))}
+function fit(){const p=samples.filter(s=>s.g>0);if(!p.length)return null;let a=0,b=0;p.forEach(s=>{a+=s.g*s.d;b+=s.g*s.g});const f=a/b;let me=0;p.forEach(s=>{me=Math.max(me,Math.abs(s.d/f-s.g))});return{f,me,noiseG:Math.abs(Math.max(...p.map(s=>s.sd||0))/f)}}
+function renderCal(){const tb=$("#calRows");if(!tb)return;tb.replaceChildren();const fac=hw&&hw.cal&&hw.factor?hw.factor:null;
+ samples.forEach((s,i)=>{const rd=fac?s.d/fac:null,er=rd===null?null:rd-s.g,tr=document.createElement("tr");
+  tr.append(cell(s.g+" g"),cell(rd===null?Math.round(s.d)+" raw":rd.toFixed(1)+" g"));const ec=cell(er===null?"-":(er>0?"+":"")+er.toFixed(1)+" g");if(er!==null)ec.className=Math.abs(er)<=Math.max(1,s.g*.02)?"good":"badtxt";tr.append(ec);
+  const bc=document.createElement("td");const b=document.createElement("button");b.className="btn sm2";b.textContent="×";b.onclick=()=>{samples.splice(i,1);saveSamples();renderCal()};bc.append(b);tr.append(bc);tb.append(tr)});
+ const f=fit();$("#calFit").textContent=f?("Fit "+f.f.toFixed(2)+" counts per gram · max error "+f.me.toFixed(1)+" g · noise ±"+f.noiseG.toFixed(2)+" g"):"Tare, place a weight, enter its real grams."}
+$("#calG").onchange=()=>saveSetting("known_weight",$("#calG").value);
+$("#bAdd").onclick=e=>{const g=parseFloat($("#calG").value);if(!(g>0)){message("Enter the real weight in grams",true);return}busy(e.target,"Hold still (3 s)…",async()=>{const d=await runCmd("avg","3",12);samples.push({g,d:d.delta,sd:d.sd||0});saveSamples();renderCal();message("Sample added")})};
+$("#bApply").onclick=e=>{const f=fit();if(!f){message("Add a sample with a weight above 0",true);return}busy(e.target,"Applying…",async()=>{await runCmd("setcal",f.f.toFixed(4),10);message("Calibration applied")})};
+$("#bOne").onclick=e=>{const g=parseFloat($("#calG").value);if(!(g>0)){message("Enter the real weight in grams",true);return}busy(e.target,"Calibrating…",async()=>{const d=await runCmd("cal",g,18);message("Calibrated (factor "+Number(d.factor).toFixed(2)+")")})};
+$("#bClr").onclick=()=>{samples=[];saveSamples();renderCal()};
+$("#bCsv").onclick=()=>{download(new Blob(["real_g,delta_counts,sd\n"+samples.map(s=>[s.g,s.d,s.sd].join(",")).join("\n")],{type:"text/csv"}),"scale_samples.csv")};
+/* ---- camera test + problems */
+let diags=[],viewId=null;
+const QN=(v,lo,hi)=>v!=null&&v>=lo&&v<=hi;
+function meter(label,v,max,okLo,okHi,hint){const bad=v==null||!QN(v,okLo,okHi);return '<div class="msr"><span>'+label+'</span><div class="meter"><i class="'+(bad?"bad":"")+'" style="width:'+(v==null?0:clamp(v/max*100,2,100))+'%"></i></div><b class="'+(bad?"badtxt":"good")+'">'+(v==null?"-":v)+'</b></div>'}
+async function showDiag(id){viewId=id;const d=diags.find(x=>x.id===id);const box=$("#dgPanel");if(!d){box.textContent="No camera shots yet.";return}
+ const when=new Date(d.created*1000).toLocaleTimeString();
+ let h='<div class="verdict '+(d.ok?"":"bad")+'"><i>'+(d.ok?"✓":"!")+'</i><div>'+esc(d.reason)+'</div></div>';
+ if(d.hint)h+='<div class="muted sm">'+esc(d.hint)+'</div>';
+ h+='<div style="margin-top:10px">'+meter("Brightness",d.mean,255,40,220)+meter("Contrast",d.std,100,14,255)+meter("Sharpness",d.sharp,150,30,100000)+'</div>';
+ if(d.top&&d.top.length)h+='<div style="margin-top:8px">'+d.top.map(t=>'<div class="bar2"><span>'+esc(t.label)+'</span><div class="meter"><i style="width:'+Math.round(t.conf*100)+'%"></i></div><b>'+Math.round(t.conf*100)+'%</b></div>').join("")+'</div>';
+ h+='<div id="dgImgBox" class="imgbox muted sm">'+(d.has_image?"Loading picture…":"No picture for this shot (the camera could not take one)")+'</div>';
+ h+='<div class="muted sm" style="margin-top:6px">'+esc(d.kind==="test"?"Test photo":"Automatic attempt")+' · '+when+(d.weight_g!=null?" · "+(d.weight_g/1000).toFixed(3)+" kg":"")+(d.cam_ms!=null?" · camera "+(d.cam_ms/1000).toFixed(1)+" s":"")+(d.infer_ms!=null?" · model "+d.infer_ms+" ms":"")+(d.jpeg_len?" · "+(d.jpeg_len/1024).toFixed(0)+" KB":"")+'</div>';
+ if(d.has_image)h+='<div class="row"><button id="dgDl" class="btn sm2">Download picture</button></div>';
+ box.className="";box.innerHTML=h;renderThumbs();
+ if(d.has_image){try{const u=await diagImg(d);if(viewId!==id)return;const b=$("#dgImgBox");if(b){b.innerHTML='<img src="'+u+'" class="'+($("#swRot").checked?"rot":"")+'">'}$("#dgDl").onclick=()=>downloadDiag(d,u)}catch(e){const b=$("#dgImgBox");if(b)b.textContent="Could not load the picture: "+e.message}}}
+async function downloadDiag(d,u){const rot=$("#swRot").checked;const name="shot_"+d.id+(rot?"_r180":"")+".jpg";if(!rot){const r=await fetch(u);download(await r.blob(),name);return}
+ const img=new Image();img.src=u;await img.decode();const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const x=c.getContext("2d");x.translate(c.width,c.height);x.rotate(Math.PI);x.drawImage(img,0,0);c.toBlob(b=>download(b,name),"image/jpeg",.95)}
+function renderThumbs(){const t=$("#dgThumbs");t.replaceChildren();diags.forEach(d=>{const el=document.createElement("div");el.className="th"+(d.ok?"":" bad")+(d.id===viewId?" on":"");
+  el.innerHTML='<div class="im">'+(d.has_image?"…":(d.ok?"ok":"no pic"))+'</div><div class="t">'+(d.kind==="test"?"test ":"")+new Date(d.created*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"})+'</div>';el.onclick=()=>showDiag(d.id);t.append(el);
+  if(d.has_image)diagImg(d).then(u=>{const im=el.querySelector(".im");if(im)im.innerHTML='<img src="'+u+'" class="'+($("#swRot").checked?"rot":"")+'">'}).catch(()=>{})})}
+let diagBusy=false;
+async function loadDiags(){if(diagBusy||!token)return;diagBusy=true;try{const fresh=await req("/api/diagnostics?limit=14");const changed=JSON.stringify(fresh.map(d=>[d.id,d.has_image]))!==JSON.stringify(diags.map(d=>[d.id,d.has_image]));diags=fresh;
+  if(changed){if(!viewId||!diags.find(d=>d.id===viewId)||(diags[0]&&diags[0].id!==viewId&&Date.now()-lastManual>20000))showDiag(diags[0]?diags[0].id:null);else{renderThumbs();const d=diags.find(x=>x.id===viewId);if(d&&d.has_image&&$("#dgImgBox")&&!$("#dgImgBox").querySelector("img"))showDiag(viewId)}}}catch(e){}finally{diagBusy=false}}
+let lastManual=0;
+$("#bShot").onclick=e=>busy(e.target,"Taking photo…",async()=>{$("#dgPanel").className="muted";$("#dgPanel").textContent="The camera is taking the picture and sending it (5-15 s)…";
+ try{const d=await runCmd("snap","",50);lastManual=Date.now();await loadDiags();if(d.diag_id)showDiag(d.diag_id)}catch(err){$("#dgPanel").textContent="Test photo failed: "+err.message;throw err}});
+$("#swRot").onchange=()=>{saveSetting("rotate_diag",$("#swRot").checked?"1":"0");document.querySelectorAll(".imgbox>img,.th .im img").forEach(i=>i.classList.toggle("rot",$("#swRot").checked));drawRoi()};
+$("#dgClear").onclick=async()=>{if(!confirm("Delete the saved camera shots?"))return;try{await req("/api/diagnostics",{method:"DELETE"});diags=[];viewId=null;showDiag(null);renderThumbs()}catch(e){message(e.message,true)}};
+/* ---- picture area + teaching photos */
+let roi=[320,240,480],roiDiag=null,trCounts={},trLabel=LS.get("fs_train_label","banana"),trLastSaved=null,trBusy=false;
+function drawRoi(){const box=$("#roiBox");if(!roiDiag){return}const u=imgCache[roiDiag.id];if(!u)return;
+ const [cx,cy,sz]=roi,l=(cx-sz/2)/640*100,t=(cy-sz/2)/480*100,w=sz/640*100,h=sz/480*100;
+ box.className="imgbox";box.innerHTML='<div class="imgwrap '+($("#swRot").checked?"rot":"")+'"><img src="'+u+'"><div class="roi" style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%"></div></div>';
+ $("#roiTxt").textContent="centre "+cx+","+cy+" · size "+sz}
+async function loadRoi(){try{const r=await req("/api/training");roi=r.roi;trCounts=r.counts;$("#roiX").value=roi[0];$("#roiY").value=roi[1];$("#roiS").value=roi[2];renderTrain(r);
+ roiDiag=diags.find(d=>d.has_image)||null;if(roiDiag){await diagImg(roiDiag);drawRoi()}}catch(e){}}
+["#roiX","#roiY","#roiS"].forEach(id=>$(id).oninput=()=>{roi=[+$("#roiX").value,+$("#roiY").value,+$("#roiS").value];const h=roi[2]/2;roi[0]=clamp(roi[0],h,640-h);roi[1]=clamp(roi[1],h,480-h);drawRoi()});
+$("#roiSave").onclick=async()=>{try{await req("/api/settings",{method:"PUT",body:JSON.stringify({values:{roi:roi.join(",")}})});message("Picture area saved: it reaches the camera in a few seconds")}catch(e){message(e.message,true)}};
+$("#roiReset").onclick=()=>{roi=[320,240,480];$("#roiX").value=320;$("#roiY").value=240;$("#roiS").value=480;drawRoi();$("#roiSave").onclick()};
+function renderTrain(r){const box=$("#trLabels");box.replaceChildren();const names={other:"Nothing / other"};
+ (r.labels||[]).forEach((l,i)=>{const b=document.createElement("button");b.className="chipbtn"+(l===trLabel?" on":"");const n=r.counts[l]||0;b.innerHTML=esc((i+1)+". "+(names[l]||l[0].toUpperCase()+l.slice(1)))+'<span class="cnt">'+n+' / '+r.target+'</span>';b.onclick=()=>{trLabel=l;LS.set("fs_train_label",l);renderTrain(r)};box.append(b)})}
+async function trTake(){const d=await runCmd("snap","raw",50);if(!d.diag_id)throw Error("The camera sent no picture");
+ const r=await req("/api/training/add",{method:"POST",body:JSON.stringify({diag_id:d.diag_id,label:trLabel})});trLastSaved=r.saved;trCounts=r.counts;
+ renderTrain({labels:Object.keys(r.counts),counts:r.counts,target:30});$("#trUndo").disabled=false;
+ const list=await req("/api/diagnostics?limit=3");const dg=list.find(x=>x.id===d.diag_id);if(dg&&dg.has_image){const u=await diagImg(dg);$("#trLast").className="imgbox";$("#trLast").innerHTML='<img src="'+u+'" class="rot" style="max-height:180px">'}
+ return r}
+let trQueued=false,trKeep=null;
+async function trShoot(){if(trBusy){trQueued=true;return}trBusy=true;const b=$("#trShot");b.disabled=true;
+ try{$("#trMsg").textContent="Taking photo\u2026";const r=await trTake();$("#trMsg").textContent="Saved "+trLabel+" #"+r.counts[trLabel]+". Move the item, then press \u2192 (or the button)."}
+ catch(e){message(e.message,true)}finally{trBusy=false;b.disabled=false;if(trQueued){trQueued=false;trShoot()}}}
+$("#trShot").onclick=trShoot;
+function trKeepAlive(){clearInterval(trKeep);trKeep=null;if(!$("#trKeys").checked)return;
+ const go=async()=>{if(trBusy||document.hidden||$("#trShot").offsetParent===null)return;try{await runCmd("warm","",8)}catch(e){}};go();trKeep=setInterval(go,8000)}
+$("#trKeys").onchange=()=>{$("#trKeys").blur();trKeepAlive();$("#trMsg").textContent=$("#trKeys").checked?"Keyboard mode on: put the item, press \u2192 or Space.":"Choose an item, put it on the platform, press Take photo."};
+document.addEventListener("keydown",e=>{if(!$("#trKeys").checked||$("#trShot").offsetParent===null||e.ctrlKey||e.altKey||e.metaKey)return;
+ const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.id!=="trKeys")return;
+ const k=e.key,shoot=k==="ArrowRight"||k===" "||k==="Enter",undo=k==="ArrowLeft"||k==="Backspace",num=/^[1-9]$/.test(k);if(!(shoot||undo||num))return;
+ e.preventDefault();if(document.activeElement&&document.activeElement.tagName==="BUTTON")document.activeElement.blur();if(e.repeat)return;
+ if(shoot)trShoot();else if(undo){if(!$("#trUndo").disabled)$("#trUndo").click()}
+ else{const ls=Object.keys(trCounts),l=ls[+k-1];if(l){trLabel=l;LS.set("fs_train_label",l);renderTrain({labels:ls,counts:trCounts,target:30});$("#trMsg").textContent="Item: "+l}}});
+$("#trUndo").onclick=async()=>{if(!trLastSaved)return;const [l,n]=trLastSaved.split("/");try{const r=await req("/api/training/"+l+"/"+n,{method:"DELETE"});trCounts=r.counts;renderTrain({labels:Object.keys(r.counts),counts:r.counts,target:30});trLastSaved=null;$("#trUndo").disabled=true;$("#trLast").className="imgbox hidden";$("#trMsg").textContent="Last photo removed."}catch(e){message(e.message,true)}};
+/* ---- board status (temperatures, vitals) */
+let tele=[],teleBusy=false;
+const tcol=t=>t<=50?"#10b981":t<=65?"#f59e0b":"#ef4444";
+async function loadTelemetry(){if(teleBusy||!token)return;teleBusy=true;try{tele=await req("/api/telemetry/history?minutes=60");renderTele()}catch(e){}finally{teleBusy=false}}
+function stat(arr){const v=arr.filter(x=>x!=null);return v.length?{now:v[v.length-1],max:Math.max(...v),avg:v.reduce((a,b)=>a+b,0)/v.length}:null}
+function renderTele(){const cam=tele.map(r=>r.cam_temp),bot=tele.map(r=>r.bot_temp);
+ drawLine($("#tmpChart"),[bot.filter(v=>v!=null),cam.filter(v=>v!=null)],{lo:20,hi:100,bands:true,colors:["#9a9d92","#131313"]});
+ const f=(s,lab)=>s?s.now.toFixed(1)+"° (max "+s.max.toFixed(0)+", avg "+s.avg.toFixed(0)+")":"-";
+ $("#tScale").textContent=f(stat(bot));$("#tCam").textContent=f(stat(cam));
+ const h=hw||{};$("#tRssi").textContent=h.scale_online&&h.rssi!=null?h.rssi+" dBm ("+clamp(Math.round((h.rssi+95)/65*100),0,100)+"%)":"-";$("#tCh").textContent=h.scale_online&&h.ch!=null?h.ch:"-";
+ const c=h.cam||{},t=(l,v)=>'<div class="tile">'+l+'<b>'+v+'</b></div>';
+ $("#vitals").innerHTML=h.scale_online?t("Scale uptime",fmtUp(h.up))+t("Scale free memory",h.heap!=null?h.heap+" KB":"-")+t("Wi-Fi network",esc(h.ssid||"-"))+t("Scale firmware",esc(h.fw||"-"))+t("Scale address",esc(h.ip||"-"))+t("Camera uptime",fmtUp(c.up))+t("Camera memory",c.heap!=null?c.heap+" KB":"-")+t("Camera PSRAM",c.psram!=null?c.psram+" KB":"-")+t("Camera CPU",c.cpu!=null?c.cpu+" MHz":"-"):"";}
+$("#bHealth").onclick=e=>busy(e.target,"Asking…",async()=>{const d=await runCmd("health","",12);message(d.ok?"Camera board answered":"The camera board did not answer",!d.ok);loadTelemetry()});
+$("#bTCsv").onclick=()=>download(new Blob(["time,scale_c,camera_c,wifi_dbm,channel\n"+tele.map(r=>[new Date(r.ts*1000).toISOString(),r.bot_temp,r.cam_temp,r.rssi,r.ch].join(",")).join("\n")],{type:"text/csv"}),"board_temperatures.csv");
+$("#bTClr").onclick=async()=>{try{await req("/api/telemetry",{method:"DELETE"});tele=[];renderTele();message("History cleared")}catch(e){message(e.message,true)}};
+/* ---- tools */
+const fmtCmd={inet:d=>d.ok?"Internet OK ("+d.ms+" ms)":"No internet from the scale"+(d.code?" (code "+d.code+")":""),
+ sd:d=>(d.verify?"SD card PASSED":"SD card FAILED")+"\n"+(d.type||"")+" · card "+d.cardMB+" MB (partition "+d.totalMB+" MB)\n"+d.kb+" KB test · write "+d.writeKBs+" KB/s · read "+d.readKBs+" KB/s",
+ health:d=>d.ok?"Camera board answered\nTemperature "+(d.temp!=null?d.temp.toFixed(1)+" °C":"-")+" · memory "+d.heap+" KB · PSRAM "+d.psram+" KB\nUptime "+fmtUp(d.up)+" · CPU "+d.cpu+" MHz · channel "+d.ch:"The camera board did not answer. Check it has power; the Camera link light should be green.",
+ tft:()=>"Sent to the screen",reboot:()=>"The scale board is restarting; it rejoins Wi-Fi in 15-40 s."};
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>busy(b,"Working…",async()=>{const out=$("#sysOut");out.className="out";out.textContent="Working…";
+ try{const op=b.dataset.cmd,d=await runCmd(op,b.dataset.arg||"",op==="sd"?50:20);out.textContent=(fmtCmd[op]||(()=>"Done"))(d)}catch(e){out.textContent="Failed: "+e.message;throw e}}));
+async function enterDevices(){await loadSettings();renderCal();if(hw)renderLive(hw);await loadDiags();loadTelemetry();loadRoi()}
+/* ---- setup (USB) */
+const ROLE={scale:["Scale board (bottom)","use for Wi-Fi setup"],camera:["Camera board (top)","no setup needed"],unknown:["Unknown device",""]};
+let lastPorts=[],collectTick=0;
+async function detectUsb(){const box=$("#usbPort"),prev=box.value||settings.usb_port||"";box.replaceChildren();
+ try{const r=await req("/api/setup/usb/ports");if(r.suggested_ip){window.__ip=r.suggested_ip;if(!window.__hostEdited)$("#usbHost").value=r.suggested_ip}
+  const known=r.ports.filter(p=>p.role&&p.role!=="unknown"),list=known.length?known:r.ports;      // hide Bluetooth/other serial ports when the boards are found
+  for(const p of list){const o=document.createElement("option");o.value=p.port;o.dataset.kind=p.role||"unknown";o.textContent=p.port+" · "+ROLE[p.role||"unknown"][0]+(ROLE[p.role||"unknown"][1]?": "+ROLE[p.role||"unknown"][1]:"");box.append(o)}
+  if(!list.length){const o=document.createElement("option");o.value="";o.textContent="No USB device found";box.append(o)}
+  else{const sc=list.find(p=>p.role==="scale");box.value=list.some(p=>p.port===prev)?prev:(sc?sc.port:list[0].port)}
+  lastPorts=list;renderDevices()}
+ catch(e){message(e.message,true)}}
+function renderNets(){const box=$("#netList");if(!box)return;box.replaceChildren();
+ const dev=hw&&hw.scale_online&&hw.nets&&hw.nets.length?hw.nets:null,names=dev||(settings.networks||[]).map(n=>n.ssid);
+ if(!names.length){box.textContent="None yet.";return}
+ for(const name of names){const known=(settings.networks||[]).find(n=>n.ssid===name),cur=!!(hw&&hw.scale_online&&hw.ssid===name);
+  const row=document.createElement("div");row.className="netrow";const t=document.createElement("div"),b=document.createElement("b");b.textContent=name;t.append(b);
+  if(cur){const c=document.createElement("span");c.className="chip on";c.style.marginLeft="8px";c.textContent="connected";b.append(c)}
+  const btn=document.createElement("button");btn.className="btn sm2";
+  if(cur)btn.hidden=true;
+  else if(dev){btn.textContent="Switch to this";btn.onclick=()=>busy(btn,"Switching…",async()=>{await runCmd("usenet",name,12);message("Switching to "+name+". The scale reconnects in a few seconds.")})}
+  else{btn.textContent="Use";btn.onclick=()=>{$("#usbSsid").value=name;if(!window.__ip&&known&&known.server_ip)$("#usbHost").value=known.server_ip;message("Filled in. Press Add network to the scale")}}
+  row.append(t,btn);box.append(row)}}
+function renderDevices(){const box=$("#devList");if(!box)return;box.replaceChildren();const h=hw||{};
+ const usb=r=>lastPorts.find(p=>p.role===r);
+ const row=(name,parts)=>{const d=document.createElement("div");d.className="devrow";const t=document.createElement("b");t.textContent=name;d.append(t);parts.forEach(([txt,ok])=>{const c=document.createElement("span");c.className="chip "+(ok?"on":"bad");c.textContent=txt;d.append(c)});box.append(d)};
+ const su=usb("scale"),cu=usb("camera");
+ row("Scale board",[[su?"USB linked ("+su.port+")":"USB not connected",!!su],[h.scale_online?"Wi-Fi: "+(h.ssid||"online")+(h.rssi!=null?" ("+h.rssi+" dBm)":""):"Wi-Fi: offline",!!h.scale_online]]);
+ row("Camera board",[[cu?"USB linked ("+cu.port+")":"USB not connected",!!cu],[!h.scale_online?"Link to scale: unknown":h.link?"Link to scale: linked":"Link to scale: down",!!(h.scale_online&&h.link)]])}
+async function wifiScan(){const b=$("#wifiScan");b.disabled=true;b.textContent="Scanning…";$("#scanInfo").textContent="";$("#scanList").replaceChildren();
+ try{let nets=null,src="";
+  if(hw&&hw.scale_online){try{const r=await runCmd("scan","",25);nets=(r.nets||[]).map(n=>({ssid:n.s,rssi:n.r,secure:!!n.e}));src="the scale"}catch(e){nets=null}}
+  if(!nets){const r=await req("/api/setup/wifi-scan");nets=r.nets;src="this computer"}
+  const box=$("#scanList");$("#scanInfo").textContent=nets.length?"Seen by "+src+". Tap your network.":"No 2.4 GHz network found.";
+  nets.forEach(n=>{const row=document.createElement("button");row.type="button";row.className="netpick";const nm=document.createElement("b");nm.textContent=n.ssid;const sg=document.createElement("span");sg.className="muted sm";
+   sg.textContent=(n.secure?"secured · ":"open · ")+(n.rssi>-55?"strong":n.rssi>-67?"good":n.rssi>-78?"fair":"weak");row.append(nm,sg);
+   row.onclick=()=>{$("#usbSsid").value=n.ssid;$("#usbSsid").dispatchEvent(new Event("change"));$("#usbPassword").focus()};box.append(row)})}
+ catch(e){message(e.message,true)}finally{b.disabled=false;b.textContent="Scan for networks"}}
+$("#wifiScan").onclick=wifiScan;
+
+$("#usbRefresh").onclick=async()=>{const b=$("#usbRefresh");b.disabled=true;b.textContent="Detecting…";try{await detectUsb()}finally{b.disabled=false;b.textContent="Detect devices"}};
+$("#usbSsid").onchange=()=>{const n=(settings.networks||[]).find(x=>x.ssid===$("#usbSsid").value);if(n){if(!window.__ip&&n.server_ip)$("#usbHost").value=n.server_ip;pwSaved=n.password_saved;$("#usbPassword").placeholder=pwSaved?"Saved on this computer - leave empty to reuse":"Type the password for this network"}else{pwSaved=false;$("#usbPassword").placeholder="Type the password for this network"}};
+$("#usbPort").onchange=()=>{if($("#usbPort").value)saveSetting("usb_port",$("#usbPort").value)};
+$("#usbPairBtn").onclick=async()=>{const b=$("#usbPairBtn");const d={port:$("#usbPort").value,type:"scale",id:"scale-01",ssid:$("#usbSsid").value,password:$("#usbPassword").value,server_ip:$("#usbHost").value.trim()};
+ if(!d.port){message("Pick the scale's USB port",true);return}
+ if($("#usbPort").selectedOptions[0]?.dataset.kind==="camera"){message("That port is the CAMERA board. Pick the SCALE board port (press Detect devices).",true);return}if(!d.ssid||(!d.password&&!pwSaved)||!d.server_ip){message("Fill in Wi-Fi name, password and address",true);return}
+ b.disabled=true;$("#usbProgress").textContent="Sending…";
+ try{await req("/api/setup/usb/provision",{method:"POST",body:JSON.stringify(d)});$("#usbPassword").value="";$("#usbProgress").textContent="Saved on the scale. It restarts and joins the Wi-Fi in 15-40 seconds.";message("Scale paired");await loadSettings();renderDevices()}
+ catch(e){$("#usbProgress").textContent="Failed: "+e.message;message(e.message,true)}finally{b.disabled=false}};
+async function loadSetup(){if(!token)return;await loadSettings();await detectUsb();renderDevices()}
+/* ---- logs */
+const LV={debug:10,info:20,warn:30,error:40};let logRows=[],logSeq=0,logBusy=false,seenErr=+LS.get("fs_seen_err","0"),logDirty=true;
+async function pollLogs(){if(logBusy||!token)return;logBusy=true;try{const r=await req("/api/logs?since="+logSeq+"&limit=500&level=debug");
+  if(r.latest<logSeq){logRows=[];logSeq=0;logDirty=true}
+  if(r.entries.length){logRows.push(...r.entries);if(logRows.length>2500)logRows=logRows.slice(-2000);logSeq=r.entries[r.entries.length-1].seq;logDirty=true}
+  const unseen=logRows.filter(x=>x.level==="error"&&x.seq>seenErr).length;const bd=$("#logBadge");bd.textContent=unseen;bd.classList.toggle("hidden",!unseen||page==="logs");
+  if(page==="logs"){if(logRows.length)seenErr=Math.max(seenErr,...logRows.filter(x=>x.level==="error").map(x=>x.seq),0);LS.set("fs_seen_err",String(seenErr));if(logDirty&&!$("#lgPause").checked)renderLogs()}}
+ catch(e){}finally{logBusy=false}}
+function visibleLogs(){const lv=LV[$("#lgLevel").value],src=$("#lgSrc").value;return logRows.filter(r=>LV[r.level]>=lv&&(!src||r.src===src))}
+function logLine(r){const d=new Date(r.t*1000);const ts=d.toLocaleTimeString("en-GB")+"."+String(d.getMilliseconds()).padStart(3,"0");return ts+" ["+r.src.padEnd(6)+"] "+r.msg}
+function renderLogs(){logDirty=false;const box=$("#logBox"),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;const rows=visibleLogs().slice(-700);
+ box.replaceChildren(...rows.map(r=>{const d=document.createElement("div");d.className={warn:"w",error:"e",debug:"d"}[r.level]||"";d.textContent=logLine(r);return d}));
+ $("#lgInfo").textContent=rows.length+" lines";if(atEnd)box.scrollTop=box.scrollHeight}
+function enterLogs(){logDirty=true;pollLogs().then(()=>{renderLogs();$("#logBox").scrollTop=$("#logBox").scrollHeight});$("#logBadge").classList.add("hidden")}
+["#lgLevel","#lgSrc"].forEach(s=>$(s).onchange=()=>{logDirty=true;renderLogs();$("#logBox").scrollTop=$("#logBox").scrollHeight});
+$("#lgCopy").onclick=async()=>{try{await navigator.clipboard.writeText(visibleLogs().slice(-700).map(logLine).join("\n"));message("Copied")}catch(e){message("Could not copy",true)}};
+$("#lgClear").onclick=async()=>{try{await req("/api/logs",{method:"DELETE"});logRows=[];logSeq=0;renderLogs()}catch(e){message(e.message,true)}};
+$("#lgDl").onclick=async e=>{e.preventDefault();try{const r=await req("/api/logs/download",{raw:true});download(await r.blob(),"massvision.log")}catch(err){message(err.message,true)}};
+/* ---- start */
+let tickN=0,tickBusy=false;
+async function tick(){if(!$("#welcome").classList.contains("hidden"))return;tickN++;refresh();refreshHw();
+ if(token){if(page==="logs"||tickN%2===0)pollLogs();if(page==="devices"){if(tickN%3===0)loadDiags();if(tickN%15===0)loadTelemetry()}}}
+async function start(){try{if((await req("/api/setup/state")).needs_setup){$("#customer").classList.add("hidden");$("#welcome").classList.remove("hidden");document.querySelectorAll("nav button").forEach(b=>b.disabled=true)}
+ else{await refreshProducts();await refresh();
+  if(token){try{await req("/api/auth/me");$("#logout").classList.remove("hidden");await loadSettings()}catch(e){}}
+  const u=LS.get("fs_user");if(u)$("#loginUser").value=u;
+  const last=LS.get("fs_page","customer");if(last!=="customer"&&document.querySelector('nav [data-page="'+last+'"]'))renderPage(last)}}catch(e){message(e.message,true)}
+ refreshHw();setInterval(tick,1000)}
+renderCal();start();
+</script></body></html>
