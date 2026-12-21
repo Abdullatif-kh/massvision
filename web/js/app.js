@@ -1,5 +1,5 @@
 // Start-up: find out whether there is a server (otherwise: online demo), sign in, switch pages, keep the visible page fresh.
-import { $, $$, el, state, store, get, send, toast, onSignedOut, isOwner } from "./core.js";
+import { LANG, switchLanguage, $, $$, el, state, store, get, send, toast, onSignedOut, isOwner } from "./core.js";
 import { refreshStation, openStation } from "./station.js";
 import { openSales } from "./sales.js";
 import { openProducts } from "./products.js";
@@ -69,19 +69,21 @@ export async function loadScales() {
   if (!own.some(s => s.id === state.scale)) state.scale = own.find(s => s.id === store.get("scale"))?.id || own[0]?.id || "";
   if (pick.dataset.key !== key) {
     pick.dataset.key = key;
-    pick.replaceChildren(...(own.length ? own.map(s => el("option", { value: s.id }, s.name)) : [el("option", { value: "" }, "No scale yet")]));
+    pick.replaceChildren(...(own.length ? own.map(s => el("option", { value: s.id }, s.name)) : [el("option", { value: "" }, "No scale yet")]), ...(isOwner() ? [el("option", { value: "+" }, "+ Add a scale")] : []));
   }
   pick.value = state.scale;
   $("#lamp").className = own.find(s => s.id === state.scale)?.online ? "on" : "";
   $("#lamp").title = own.find(s => s.id === state.scale)?.online ? "Online" : "Offline";
 }
-$("#scalePick").onchange = e => { state.scale = e.target.value; store.set("scale", state.scale); showPage(); loadScales(); };
+$("#scalePick").onchange = e => { if (e.target.value === "+") { e.target.value = state.scale; location.hash = "developer/install"; return; } state.scale = e.target.value; store.set("scale", state.scale); showPage(); loadScales(); };
 
 setInterval(() => { if (state.user && !document.hidden) loadScales().catch(() => {}); }, 5000);
 (async function follow() {                                    // the station page asks again as soon as it has an answer
   if (state.user && state.page === "station" && !document.hidden && state.scale) await refreshStation();
   setTimeout(follow, state.demo ? 120 : 500);
 })();
+
+$$(".lang").forEach(b => { if (LANG === "ar") { b.textContent = "English"; b.lang = "en"; } b.onclick = switchLanguage; });
 
 // ---- start
 (async () => {

@@ -1,5 +1,8 @@
 // Shared helpers: page elements, remembered values, requests to the server, messages and dialogs.
 
+import { LOCALE } from "./i18n.js";
+export { tr, LANG, LOCALE, switchLanguage } from "./i18n.js";
+
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -17,6 +20,9 @@ export function el(tag, props = {}, ...children) {
   node.append(...children.flat().filter(c => c != null && c !== false));
   return node;
 }
+
+// Sets a text only when it has changed, so that screen readers and the translation have nothing to do otherwise
+export const setText = (node, text) => { if (node.shows !== text) { node.shows = text; node.textContent = text; } };
 
 export const store = {
   get(key, fallback = null) { try { return localStorage.getItem("mv." + key) ?? fallback; } catch { return fallback; } },
@@ -105,7 +111,7 @@ export function download(blob, name) {
 
 export const kilos = grams => (grams / 1000).toFixed(3);
 export const money = n => Number(n).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const when = (t, options = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) => new Date(t * 1000).toLocaleString("en-GB", options);
+export const when = (t, options = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) => new Date(t * 1000).toLocaleString(LOCALE, { hourCycle: "h23", ...options });
 export const ago = t => { const s = Date.now() / 1000 - t; return !t ? "never" : s < 60 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : when(t); };
 
 // ---- products and their pictures, used by several pages

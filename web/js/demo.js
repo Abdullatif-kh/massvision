@@ -108,7 +108,7 @@ const routes = {
   "GET scales": () => [{ id: "scale-01", type: "scale", name: live.name, online: online(), last_seen: live.seen || null, link: board.camera, cal: true }],
   "PATCH scales/*": (_, b) => { if (b.name) live.name = b.name; for (const k of ["roi", "weigh"]) if (b[k]) live.config[k] = b[k]; return { ok: true }; },
   "GET scales/*/station": station,
-  "GET scales/*/hardware": () => ({ ...live.status, online: online(), last_seen: live.seen, config: live.config, cam: online() && board.camera ? { temp: board.temp(17), up: board.up(), heap: 118, psram: 5210, cpu: 240 } : null }),
+  "GET scales/*/hardware": () => ({ ...live.status, online: online(), last_seen: live.seen, config: live.config, sec: true, cam: online() && board.camera ? { temp: board.temp(17), up: board.up(), heap: 118, psram: 5210, cpu: 240 } : null }),
   "POST scales/*/item": (_, b) => { if (!live.stable || live.session !== b.session) refuse(409, "Wait until the weight is steady"); if (paid()) refuse(409, "This item is already paid"); clear(); Object.assign(live, { product: b.product_id, source: "manual", cancelled: null }); sell(); return station(); },
   "DELETE scales/*/item": () => { if (!live.sale || paid()) refuse(409, "Nothing on the scale has been sold"); stock(live.sale.product_id, live.sale.weight_g); db.sales.splice(db.sales.indexOf(live.sale), 1); Object.assign(live, { cancelled: live.session, sale: null }); clear(); return { ok: true }; },
   "GET scales/*/basket": basket,

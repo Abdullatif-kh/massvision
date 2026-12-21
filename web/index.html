@@ -20,7 +20,8 @@
 <p id="demoBar" class="demobar" hidden>
   <b>Online demo</b>
   <span>The scale and server are simulated. The model, photos and sales are real (sale dates moved).</span>
-  <a href="https://github.com/Abdullatif-kh/massvision">Build your own</a>
+  <a href="#developer/install">Add your own scale</a>
+  <a href="https://github.com/Abdullatif-kh/massvision#build-one-step-by-step">How to build one</a>
 </p>
 
 <header class="top" id="top" hidden>
@@ -35,6 +36,7 @@
     <a href="#developer" data-owner><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>Developer</a>
   </nav>
   <label class="which"><span class="sr">Scale</span><i id="lamp"></i><select id="scalePick"></select></label>
+  <button class="lang" type="button" lang="ar" data-raw>العربية</button>
 </header>
 
 <main>
@@ -47,6 +49,7 @@
       <label>User name<input id="loginName" autocomplete="username" required minlength="2" autocapitalize="none"></label>
       <label>Password<input id="loginPass" type="password" autocomplete="current-password" required minlength="6"></label>
       <button class="btn main" id="loginGo">Sign in</button>
+      <button class="lang" type="button" lang="ar" data-raw>العربية</button>
       <a href="?demo">Look around with a simulated scale instead</a>
     </form>
   </section>
@@ -151,7 +154,7 @@
       <div class="card"><h2>Receipts</h2><div id="receiptList" class="tall"></div></div>
       </div>
       <div class="stack">
-      <div class="card"><h2>Scales</h2><div id="scaleList"></div></div>
+      <div class="card"><div class="head"><h2>Scales</h2><a class="btn" href="#developer/install">Add a scale</a></div><div id="scaleList"></div></div>
       <div class="card"><h2>Staff</h2><div id="staffList"></div>
         <form id="staffForm" class="line grow"><input id="staffName" placeholder="User name" aria-label="User name" required minlength="2" autocapitalize="none" autocomplete="off"><input id="staffPass" type="password" placeholder="Password (6 or more)" aria-label="Password" required minlength="6" autocomplete="new-password">
           <select id="staffRole" aria-label="Role"><option value="cashier">Cashier</option><option value="owner">Owner</option></select><button class="btn">Add</button></form>

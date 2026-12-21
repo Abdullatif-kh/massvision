@@ -28,6 +28,7 @@ class Report(BaseModel):
     stable: bool
     cal: bool = True                          # calibrated: grams are real grams
     link: bool | None = None                  # the camera board answers
+    sec: bool | None = None                   # messages between the two boards are encrypted
     ch: int | None = None
     rssi: int | None = None
     bot_temp: float | None = None

@@ -40,7 +40,7 @@ export function barChart(box, rows, describe, empty) {
       const show = on => { tip.hidden = !on; tip.textContent = describe(r); tip.style.left = clamp(x, 110, W - 110) + "px"; tip.style.top = top - 8 + "px"; };
       if (r.value) { g.onpointerenter = g.onfocus = () => show(true); g.onpointerleave = g.onblur = () => show(false); }
       root.append(g);
-      if (r.tick && x - lastLabel > 56) { const t = svg("text", { x, y: H - 6, "text-anchor": "middle" }); t.textContent = r.tick; root.append(t); lastLabel = x; }
+      if (r.tick && x - lastLabel > 78) { const t = svg("text", { x, y: H - 6, "text-anchor": "middle" }); t.textContent = r.tick; root.append(t); lastLabel = x; }
     });
     box.replaceChildren(root, tip);
   });
@@ -57,13 +57,14 @@ export function lineChart(box, series, { min, max, unit, limit, from }) {
       const t = svg("text", { x: L - 10, y: y(v) + 5, "text-anchor": "end" }); t.textContent = v + unit;
       root.append(svg("line", { class: "grid", x1: L, x2: W, y1: y(v), y2: y(v) }), t);
     }
-    const cap = svg("text", { x: W, y: y(limit) - 6, "text-anchor": "end" }); cap.textContent = "Too hot";
-    root.append(svg("line", { x1: L, x2: W, y1: y(limit), y2: y(limit), stroke: "#ff8a7d", "stroke-dasharray": "5 5" }), cap);
+    const cap = svg("text", { x: W, y: y(limit) + 20, "text-anchor": "end" }); cap.textContent = "Too hot";
+    root.append(svg("line", { x1: L, x2: W, y1: y(limit), y2: y(limit), stroke: "#ff8a7d", "stroke-dasharray": "5 5" }));
     for (const s of series) {
       let pen = "M";
       const d = s.values.map((v, i) => { if (v == null) { pen = "M"; return ""; } const p = `${pen}${L + (W - L) * i / (s.values.length - 1)} ${y(v)}`; pen = "L"; return p; }).join("");
       root.append(svg("path", { d, fill: "none", stroke: s.colour, "stroke-width": 2.5, "stroke-linejoin": "round" }));
     }
+    root.append(cap);
     const a = svg("text", { x: L, y: H - 4 }), b = svg("text", { x: W, y: H - 4, "text-anchor": "end" }); a.textContent = from; b.textContent = "now";
     root.append(a, b);
     box.replaceChildren(root, el("div", { class: "key" }, ...series.map(s => { const i = el("i"); i.style.background = s.colour; const v = s.values.filter(x => x != null).at(-1); return el("span", {}, i, `${s.name} ${v == null ? "–" : v.toFixed(0) + unit}`); })));

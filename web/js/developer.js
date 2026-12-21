@@ -35,7 +35,7 @@ function boards() {
   const show = makeScreen(canvas), name = el("input", { value: state.scales.find(s => s.id === state.scale)?.name || "", maxLength: 40, "aria-label": "Name of the scale" });
   live(async h => {
     facts(one, [["State", h.online ? h.state || "Online" : "Offline, last seen " + ago(h.last_seen)], ["Firmware", h.fw], ["Wi-Fi", h.ssid], ["Signal", h.rssi && h.rssi + " dBm"], ["Address", h.ip], ["Running for", uptime(h.up)], ["Free memory", h.heap && h.heap + " KB"], ["Chip", h.bot_temp && Math.round(h.bot_temp) + " °C"]]);
-    facts(two, h.link && h.cam ? [["Link", `ESP-NOW, channel ${h.ch}`], ["Chip", h.cam.temp && Math.round(h.cam.temp) + " °C"], ["Running for", uptime(h.cam.up)], ["Free memory", h.cam.heap && h.cam.heap + " KB"], ["Free PSRAM", h.cam.psram && h.cam.psram + " KB"], ["Clock", h.cam.cpu && h.cam.cpu + " MHz"]] : [["Link", h.online ? "The camera board does not answer" : "Unknown"]]);
+    facts(two, h.link && h.cam ? [["Link", `ESP-NOW, channel ${h.ch}, ${h.sec ? "encrypted" : "not encrypted"}`], ["Chip", h.cam.temp && Math.round(h.cam.temp) + " °C"], ["Running for", uptime(h.cam.up)], ["Free memory", h.cam.heap && h.cam.heap + " KB"], ["Free PSRAM", h.cam.psram && h.cam.psram + " KB"], ["Clock", h.cam.cpu && h.cam.cpu + " MHz"]] : [["Link", h.online ? "The camera board does not answer" : "Unknown"]]);
     const s = await get(ofScale("station"));
     await ready; show(s.screen || screenOf(s, h));
   });
@@ -125,10 +125,10 @@ function model() {
   toggle.onchange = () => send("PUT", "photos/collect", { on: toggle.checked }).then(show).catch(e => toast(e.message, true));
   const most = Math.max(...Object.values(TRAINED)), step = (n, title, text) => el("li", {}, el("b", {}, title), el("span", {}, text));
   return el("div", { class: "stack" }, el("div", { class: "ink" }, el("h2", {}, "From photo to answer, on the chip"), el("ol", { class: "flow" },
-      step(1, "Photo", "The OV5640 takes a 640 × 480 JPEG when the item has landed."), step(2, "Crop", "The square around the platform becomes 128 × 128 pixels."), step(3, "Model", "MobileNetV2, width 0.35. All weights are 8-bit integers: 649 KB, 292 ms."),
+      step(1, "Photo", "The OV5640 takes a JPEG when the item has landed."), step(2, "Crop", "The square around the platform becomes 128 × 128 pixels."), step(3, "Model", "MobileNetV2, width 0.35. All weights are 8-bit integers: 649 KB, 292 ms."),
       step(4, "Decide", "Sold at once from 85% with a clear lead. From 70% a second photo must agree."), step(5, "Send", "Only the name and the certainty leave the chip, not the photo."))),
     el("div", { class: "two" }, card("What it learned from", el("p", {}, "894 photos taken with this camera on this scale. \u201cNot fruit\u201d teaches it to refuse hands, phones and empty bags."), el("div", {}, Object.entries(TRAINED).map(([label, n]) => { const fill = el("i"); fill.style.width = n / most * 100 + "%"; return el("div", { class: "rank plain" }, el("span", {}, labelName(label)), el("b", {}, n), el("span", { class: "bar" }, fill)); })),
-      el("p", { class: "fine" }, "On 167 photos it had never seen, every answer was right. Only 4 of them were apples, so apples need more photos.")),
+      el("p", { class: "fine" }, "On 167 photos it had never seen, 166 answers were right and none was sold as the wrong item. Only 4 of them were apples, so apples need more photos.")),
       card("Teach it with your own photos", el("p", {}, "Put an item on the scale and press its name. Turn it and move it between photos."), counts, el("label", { class: "check" }, toggle, "Also keep a photo of every item while selling"), info,
         el("div", { class: "line" }, button("Download photos and labels", async () => download(await (await request("photos.zip", { raw: true })).blob(), "massvision-photos.zip"), { wait: "Preparing…" })), el("p", { class: "fine" }, "The ZIP is what model/train.py reads. After training, install the new camera firmware."))));
 }

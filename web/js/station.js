@@ -1,5 +1,5 @@
 // The counter: live weight, what the camera saw, the printed price label, the basket, and the screen for the customer.
-import { $, $$, el, state, get, send, toast, kilos, when, money, busy, dialog, picture, PICTURES, ofScale, isOwner } from "./core.js";
+import { tr, LOCALE, setText, $, $$, el, state, get, send, toast, kilos, when, money, busy, dialog, picture, PICTURES, ofScale, isOwner } from "./core.js";
 import { barcodeSvg, priceCode } from "./barcode.js";
 import { showReceipt } from "./receipt.js";
 
@@ -11,7 +11,7 @@ export async function openStation() {
   printed = ""; basketKey = null;
   if (none) {
     phase("No scale yet", "");
-    $("#blankTitle").textContent = "Connect your first scale";
+    setText($("#blankTitle"), "Connect your first scale"); $("#blankText").shows = null;
     $("#blankText").replaceChildren(isOwner() ? el("a", { href: "#developer/install" }, "Install the firmware and pair it") : "Ask the owner to pair a scale.", " or ", el("a", { href: "?demo" }, "try a simulated one"), ".");
   }
 }
@@ -22,7 +22,7 @@ export async function refreshStation() {
 }
 
 function phase(text, look) {
-  if ($("#phase").textContent !== text) $("#phase").textContent = text;
+  setText($("#phase"), text);
   $("#scale").className = "scale " + look;
 }
 
@@ -31,6 +31,7 @@ function show(s) {
   const alone = state.demo && s.screen.mode !== "off" && s.screen.mode !== "splash";             // the demo can see the board itself
   const loaded = s.online && s.weight_g >= 5, problem = s.stable && !s.product ? s.problem : null, p = s.product;
   $("#weight").textContent = kilos(s.weight_g);
+  $("#weight").parentNode.classList.toggle("long", s.weight_g >= 10000);
   tape.to(s.weight_g);
   $("#calNote").hidden = !(s.online && !s.calibrated);
 
@@ -44,7 +45,7 @@ function show(s) {
   showGuesses(loaded ? s.top : []);
   showTicket(s, problem, alone);
   $("#fix").hidden = !(s.online && s.stable);
-  $("#wrongItem").textContent = p ? "Wrong item?" : "Choose the item";
+  setText($("#wrongItem"), p ? "Wrong item?" : "Choose the item");
   $("#cancelSale").hidden = !s.sale;
   const key = [s.session, s.sale, p?.id, s.weight_g].join();
   if (key !== basketKey) { basketKey = key; loadBasket(); if (!state.demo) loadRecent(); }
@@ -98,7 +99,7 @@ function showTicket(s, problem, alone) {
     $("#tkWeight").textContent = kilos(s.weight_g) + " kg";
     $("#tkUnit").replaceChildren(p.price_kg + " SAR", p.was_kg ? el("s", {}, p.was_kg) : "");
     $("#tkTotal").textContent = p.total;
-    $("#tkTime").textContent = new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    $("#tkTime").textContent = new Date().toLocaleString(LOCALE, { hourCycle: "h23", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
     $("#tkBars").innerHTML = barcodeSvg(code);
     $("#tkCode").textContent = code;
     $("#tkSource").textContent = p.source === "manual" ? "Item chosen by the seller." : `Recognised by the camera, ${Math.round(p.confidence * 100)}% sure.`;
@@ -110,8 +111,8 @@ function showTicket(s, problem, alone) {
   const text = problem ? problem.hint : !s.online ? (alone ? "Its own screen, below, still shows the item and the price. The sale arrives here when the internet is back." : state.demo ? "This is a simulated one. Turn it on, or just pick something from the shelf." : "Check its power and Wi-Fi. Sales it makes meanwhile arrive when it is back.") : "It is recognised, weighed and priced for you. The label prints here.";
   $("#powerOn").hidden = !state.demo || s.online || s.screen.mode !== "off";
   if (ticket.className !== look) ticket.className = look;
-  if ($("#blankTitle").textContent !== title) $("#blankTitle").textContent = title;
-  if ($("#blankText").textContent !== text) $("#blankText").textContent = text;
+  setText($("#blankTitle"), title);
+  setText($("#blankText"), text);
 }
 
 $("#powerOn").onclick = () => dispatchEvent(new Event("power-on"));                      // the online demo listens (js/demo.js)
@@ -167,13 +168,13 @@ const tape = (() => {
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     pen.clearRect(0, 0, w, h);
-    pen.font = "600 15px Archivo, sans-serif"; pen.textAlign = "center";
+    pen.font = "600 15px Archivo, Cairo, sans-serif"; pen.textAlign = "center"; pen.direction = document.dir || "ltr";
     const first = Math.max(0, Math.floor(shown / 10 - w / 2 / STEP)), last = Math.min(1000, Math.ceil(shown / 10 + w / 2 / STEP));
     for (let i = first; i <= last; i++) {
       const x = w / 2 + (i - shown / 10) * STEP, big = i % 10 === 0;
       pen.fillStyle = big ? "#fff" : "#7d8276";
       pen.fillRect(x - 1, 0, 2, big ? 26 : i % 5 === 0 ? 18 : 11);
-      if (big && Math.abs(x - w / 2) > 4) pen.fillText(i < 100 ? i * 10 + " g" : (i / 100).toFixed(1) + " kg", x, 47);
+      if (big && Math.abs(x - w / 2) > 4) pen.fillText(tr(i < 100 ? i * 10 + " g" : (i / 100).toFixed(1) + " kg"), x, 47);
     }
     pen.fillStyle = "#d8ed28";
     pen.fillRect(w / 2 - 2, 0, 4, h);
