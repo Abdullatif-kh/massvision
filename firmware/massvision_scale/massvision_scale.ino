@@ -9,7 +9,8 @@
 // * The network runs in its own task on the other core, so weighing never waits for the internet.
 // * Without a connection the scale goes on selling with the last prices it got, and delivers those sales later.
 // * When the camera is not sure, the reason (and the picture, if the server wants it) goes along.
-// Set up once over USB (115200 baud): FS? / FS:CONFIG:{ssid,password,server,token,device_id}. The Install page of the app does this.
+// Set up once over USB (115200 baud): FS? / FS:CONFIG:{ssid,password,server,token,device_id} / FS:LINK:<key>. The Install page of the app
+// does this. FS:LINK gives both boards the same key; from then on they accept only encrypted messages from each other (secure_link.h).
 // "freshscale" was the working name of the project; it survives in stored names so older scales keep their calibration.
 //
 //   bottom -> top : HB:<n>:<ch>  HEALTH?  SNAP:<id>:<q>
@@ -28,7 +29,9 @@
 #include <ArduinoJson.h>
 #include <SD.h>
 #include "icons.h"                                    // product pictures (Google Noto Emoji, 56x56), MassVision icons and the start-up logo
-#define FW_NAME "massvision-scale-3"
+#include "secure_link.h"
+#define FW_VERSION "2.1.0"                          // set by tools/version.py
+#define FW_NAME "massvision-scale " FW_VERSION
 
 #define TFT_CS   27
 #define TFT_DC   26
@@ -253,17 +256,30 @@ volatile int imgState = IMG_IDLE; uint8_t* imgBuf = nullptr; volatile int imgId 
 uint8_t seen[40]; unsigned long imgLastTx = 0, imgLastRx = 0, imgT0 = 0; int imgTx = 0; String imgDiagId;
 long testCmdId = 0; String testDiagId;
 
+SecureLink secure; SemaphoreHandle_t sealLock = nullptr;
+void linkSend(const void* m, size_t n) {
+  if (!secure.on()) { esp_now_send(BCAST, (const uint8_t*)m, n); return; }
+  uint8_t p[SecureLink::kMaxPacket]; xSemaphoreTake(sealLock, portMAX_DELAY); size_t k = secure.seal(m, n, p); xSemaphoreGive(sealLock);
+  if (k) esp_now_send(BCAST, p, k);
+}
 void nowSend(const char* fmt, ...) {
   char m[64]; va_list a; va_start(a, fmt); vsnprintf(m, sizeof(m), fmt, a); va_end(a);
-  esp_now_send(BCAST, (uint8_t*)m, strlen(m));
+  linkSend(m, strlen(m));
 }
 void onRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
+  if (secure.on()) {                                       // only messages encrypted with our key, each of them once
+    static uint8_t text[SecureLink::kMaxPacket]; size_t n;   // static: this runs on the small stack of the Wi-Fi task
+    SecureLink::Result r = secure.open(data, len, text, n);
+    if (r == SecureLink::GREET) { static unsigned long last = 0; if (millis() - last > 100) { last = millis(); linkSend("", 0); } }
+    if (r != SecureLink::MESSAGE) return;
+    data = text; len = (int)n;
+  }
   lastAlive = millis();
   if (len >= 5 && data[0] == 0xD1) {                       // picture chunk: 0xD1, id, seq lo, seq hi, payload
     int id = data[1], seq = data[2] | (data[3] << 8), pl = len - 4;
     if (imgState != IMG_RECV || !imgBuf || id != (imgId & 0xFF) || seq >= imgN || pl > 200 || seq * 200 + pl > IMG_CAP) return;
     if (!(seen[seq >> 3] & (1 << (seq & 7)))) { memcpy(imgBuf + seq * 200, data + 4, pl); seen[seq >> 3] |= (1 << (seq & 7)); imgGot++; }
-    char k[24]; snprintf(k, sizeof(k), "K:%d:%d", id, seq); esp_now_send(BCAST, (uint8_t*)k, strlen(k));
+    char k[24]; snprintf(k, sizeof(k), "K:%d:%d", id, seq); linkSend(k, strlen(k));
     imgLastRx = millis(); return;
   }
   char b[128]; int n = len < 127 ? len : 127; memcpy(b, data, n); b[n] = 0;
@@ -297,6 +313,9 @@ void onRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   else if (!strncmp(b, "HEALTH:", 7)) { strncpy(healthMsg, b + 7, 63); healthMsg[63] = 0; gotHealth = true; }
 }
 void linkInit() {
+  uint8_t key[32]; sealLock = xSemaphoreCreateMutex();
+  if (cfgp.getBytes("lk", key, 32) == 32) secure.begin(key, esp_fill_random);
+  flog(secure.on() ? 'I' : 'W', "scale", secure.on() ? "Link to the camera is encrypted" : "Link to the camera is not encrypted yet: use 'Link the boards' on the Install page");
   esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) { Serial.println("{\"ev\":\"link\",\"ok\":false,\"err\":\"esp-now init failed\"}"); flog('E', "scale", "Wireless link to the camera could not start"); return; }
   esp_now_register_recv_cb(onRecv);
@@ -309,6 +328,7 @@ bool scanBusy = false; bool wifiWanted = true; unsigned long lastWifiTry = 0;
 int preferNet = -1; unsigned long switchAt = 0;                 // 'switch to this saved network' requested from the app
 void superviseLink() {
   unsigned long now = millis();
+  if (secure.met()) lastHbSent = now - 1000;                // the camera has just started: greet it now, before it moves to another channel
   if (now - lastHbSent >= 1000) { lastHbSent = now; if (!scanBusy) homeCh = WiFi.channel(); nowSend("HB:%lu:%d", (unsigned long)++hbSeq, homeCh); }
   bool up = lastAlive && (now - lastAlive < 4500);
   if (up != linkUp) { linkUp = up; if (up) roiAcked = false; Serial.printf("{\"ev\":\"linkstate\",\"up\":%s,\"ch\":%d}\n", up ? "true" : "false", WiFi.channel()); flog(up ? 'I' : 'W', "scale", up ? "Camera board linked (channel %d)" : "Camera link lost (channel %d)", WiFi.channel()); }
@@ -444,6 +464,7 @@ bool serverAllowed(const String& u) {
   IPAddress ip; if (!ip.fromString(h)) return false;
   return ip[0] == 10 || (ip[0] == 192 && ip[1] == 168) || (ip[0] == 172 && ip[1] >= 16 && ip[1] <= 31);
 }
+unsigned long epochNow(bool &fix);                     // the clock, defined after syncPrices
 bool haveNet() { return wifiSsid.length() && serverAllowed(serverUrl) && devToken.length() > 20; }
 
 // All requests go through one task on core 0 and one connection that stays open: a TLS handshake costs the ESP32 more than a second,
@@ -451,7 +472,28 @@ bool haveNet() { return wifiSsid.length() && serverAllowed(serverUrl) && devToke
 // waits the scale keeps weighing, keeps the camera link alive and keeps the screen up to date.
 struct NetJob { const char* method; String url; const uint8_t* data; size_t len; const char* type; uint32_t timeout; int code; String out; } job;
 TaskHandle_t netTaskH = nullptr; SemaphoreHandle_t netDone = nullptr;
-NetworkClientSecure tlsClient; WiFiClient tcpClient; HTTPClient http;
+// The library checks who signed the server's certificate and that the name matches, but not the dates. This does it for every new connection,
+// before the token is sent. The time comes from the internet (NTP). Until that has arrived, the last time this scale knew has to do:
+// it still exposes a certificate that has run out before then.
+uint64_t dateNumber(int y, int mo, int d, int h, int mi, int s) { return ((((y * 100ULL + mo) * 100 + d) * 100 + h) * 100 + mi) * 100 + s; }
+bool certDatesOk(const mbedtls_x509_crt* c) {
+  time_t t = time(nullptr); bool exact = t > 1700000000; bool fix; if (!exact) t = (time_t)epochNow(fix);
+  struct tm n; gmtime_r(&t, &n); uint64_t now = dateNumber(n.tm_year + 1900, n.tm_mon + 1, n.tm_mday, n.tm_hour, n.tm_min, n.tm_sec);
+  if (!c) return false;
+  const mbedtls_x509_time &a = c->valid_from, &b = c->valid_to;
+  if (now > dateNumber(b.year, b.mon, b.day, b.hour, b.min, b.sec)) { flog('E', "scale", "The server's certificate has expired: not connecting"); return false; }
+  if (exact && now < dateNumber(a.year, a.mon, a.day, a.hour, a.min, a.sec)) { flog('E', "scale", "The server's certificate is not valid yet: not connecting"); return false; }
+  return true;
+}
+struct CheckedClient : NetworkClientSecure {
+  using NetworkClientSecure::connect;
+  int connect(const char* host, uint16_t port, int32_t timeout) override {
+    if (!NetworkClientSecure::connect(host, port, timeout)) return 0;
+    if (certDatesOk(getPeerCertificate())) return 1;
+    stop(); return 0;
+  }
+};
+CheckedClient tlsClient; WiFiClient tcpClient; HTTPClient http;
 void netTask(void*) {
   for (;;) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -631,7 +673,7 @@ void postWeight() {
   lastPost = millis(); sentG = gn; sentState = reportState();
   long g = (calibrated && present) ? max(0L, lroundf(shownG())) : 0;
   JsonDocument d; d["grams"] = g; d["stable"] = (calibrated && present && stableHeld && g >= 5); d["cal"] = calibrated;
-  d["link"] = linkUp; d["ch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI(); d["bot_temp"] = temperatureRead();
+  d["link"] = linkUp; d["sec"] = secure.on(); d["ch"] = WiFi.channel(); d["rssi"] = WiFi.RSSI(); d["bot_temp"] = temperatureRead();
   d["raw"] = lastRaw; d["delta"] = lastAvg - offsetRaw; d["range8"] = range8; d["thr"] = thrCounts; d["stab"] = stabCounts; d["present"] = present;
   d["state"] = stateName(); d["up"] = (long)(millis() / 1000); d["heap"] = (int)(ESP.getFreeHeap() / 1024); d["fw"] = FW_NAME; d["ip"] = WiFi.localIP().toString();
   d["tries"] = snapTries; d["factor"] = factor; d["ssid"] = wifiSsid; d["locked"] = locked;
@@ -1077,6 +1119,11 @@ void handleCmd(String c) {
   c.trim(); if (!c.length()) return;
   if (c == "FS?") Serial.println("FS:HELLO:scale:1");
   else if (c.startsWith("FS:CONFIG:")) provision(c.substring(10));
+  else if (c.startsWith("FS:LINK:")) {
+    uint8_t key[32];
+    if (!SecureLink::parseKey(c.c_str() + 8, key) || cfgp.putBytes("lk", key, 32) != 32) { Serial.println("FS:ERROR:the key was not saved"); return; }
+    Serial.println("FS:LINKED"); Serial.flush(); delay(300); ESP.restart();
+  }
   else if (c == "tare" || c == "w:tare") { if (doTare()) Serial.println("FS:TARED"); }
   else if (c.startsWith("cal ")) { if (doCal(c.substring(4).toFloat())) Serial.println("FS:CALIBRATED"); }
   else if (c.startsWith("w:cal:")) doCal(c.substring(6).toFloat());
@@ -1118,7 +1165,7 @@ void setup() {
   scale.begin(HX_DT, HX_SCK);
   WiFi.mode(WIFI_STA); WiFi.disconnect(); WiFi.setAutoReconnect(false); WiFi.persistent(false);
   linkInit();
-  netStart();
+  netStart(); configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
   Serial.println("{\"ev\":\"boot\",\"ok\":true,\"fw\":\"" FW_NAME "\"}");
   flog('I', "scale", "Started (%s). %s, %s", FW_NAME, calibrated ? "calibrated" : "NOT calibrated", haveNet() ? "Wi-Fi configured" : "Wi-Fi not set up yet");
   for (int i = 0; i < nNets; i++) flog('I', "scale", "Remembered network %d: '%s' (app at %s)", i + 1, nets[i].ssid.c_str(), nets[i].srv.c_str());

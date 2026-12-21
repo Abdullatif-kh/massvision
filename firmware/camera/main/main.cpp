@@ -33,13 +33,16 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/temperature_sensor.h"
-#include "cJSON.h"
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "camera_pins.h"
 #include "model_manifest.h"
 #include "classes.h"
+#define FW_VERSION "2.1.0"                          // set by tools/version.py
+#include "secure_link.h"
+#include "esp_random.h"
+#include "freertos/semphr.h"
 #if CAMERA_GPIO_VERIFIED != 1
 #error "Verify exact OV5640 camera schematic first"
 #endif
@@ -78,12 +81,28 @@ static volatile int imgReqId = 0, diagReqId = 0, ackId = -1, ackSeq = -1;
 
 static inline int64_t ms() { return esp_timer_get_time() / 1000; }
 
+// With a key (FS:LINK over USB) only encrypted messages are sent and accepted: see secure_link.h
+static SecureLink secure;
+static SemaphoreHandle_t sealLock = nullptr;
+static void linkSend(const void *m, size_t n) {
+  if (!secure.on()) { esp_now_send(BCAST, (const uint8_t *)m, n); return; }
+  uint8_t p[SecureLink::kMaxPacket];
+  xSemaphoreTake(sealLock, portMAX_DELAY); const size_t k = secure.seal(m, n, p); xSemaphoreGive(sealLock);
+  if (k) esp_now_send(BCAST, p, k);
+}
 static void nowSend(const char *fmt, ...) {
   char m[120];
   va_list a; va_start(a, fmt); vsnprintf(m, sizeof(m), fmt, a); va_end(a);
-  esp_now_send(BCAST, (uint8_t *)m, strlen(m));
+  linkSend(m, strlen(m));
 }
 static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (secure.on()) {
+    static uint8_t text[SecureLink::kMaxPacket]; size_t n;
+    const SecureLink::Result r = secure.open(data, len, text, n);
+    if (r == SecureLink::GREET) { static int64_t last = 0; if (ms() - last > 100) { last = ms(); linkSend("", 0); } }
+    if (r != SecureLink::MESSAGE) return;
+    data = text; len = (int)n;
+  }
   char buf[64]; int n = len < 63 ? len : 63; memcpy(buf, data, n); buf[n] = 0;
   if (!strncmp(buf, "HB:", 3)) {
     const char *pc = strchr(buf + 3, ':'); int hc = pc ? atoi(pc + 1) : 0;
@@ -131,7 +150,7 @@ static void send_health() {
           CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ, curCh);
 }
 
-// ---- optional USB pairing handshake (kept so the app's wizard can talk to this board; Wi-Fi is not needed here) ----
+// ---- set-up over USB: the Install page of the app gives this board the key of the link. It never needs Wi-Fi settings. ----
 static void usb_setup_task(void *) {
   setvbuf(stdin, nullptr, _IONBF, 0); setvbuf(stdout, nullptr, _IONBF, 0);
   std::string line;
@@ -143,14 +162,14 @@ static void usb_setup_task(void *) {
     const std::string command = std::move(line); line.clear();
     if (command == "FS?") { printf("FS:HELLO:camera:1\n"); fflush(stdout); }
     else if (command == "status") {
-      printf("{\"ev\":\"status\",\"fw\":\"freshscale-camera-1\",\"ch\":%d,\"link\":%s,\"lastId\":%d,\"lastOk\":%s,\"psramKB\":%u}\n", curCh,
+      printf("{\"ev\":\"status\",\"fw\":\"massvision-camera " FW_VERSION "\",\"ch\":%d,\"link\":%s,\"lastId\":%d,\"lastOk\":%s,\"psramKB\":%u}\n", curCh,
              linkOk ? "true" : "false", lastId, lastOk ? "true" : "false", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
       fflush(stdout);
-    } else if (command.rfind("FS:CONFIG:", 0) == 0) {
-      cJSON *root = cJSON_Parse(command.c_str() + 10);
-      const cJSON *id = root ? cJSON_GetObjectItem(root, "device_id") : nullptr;
-      if (cJSON_IsString(id)) { printf("FS:OK:%s\n", id->valuestring); fflush(stdout); } else printf("FS:ERROR:invalid settings\n");
-      if (root) cJSON_Delete(root);
+    } else if (command.rfind("FS:LINK:", 0) == 0) {
+      uint8_t key[32]; nvs_handle_t nh; bool ok = false;
+      if (SecureLink::parseKey(command.c_str() + 8, key) && nvs_open("fs", NVS_READWRITE, &nh) == ESP_OK) { ok = nvs_set_blob(nh, "lk", key, 32) == ESP_OK && nvs_commit(nh) == ESP_OK; nvs_close(nh); }
+      printf(ok ? "FS:LINKED\n" : "FS:ERROR:the key was not saved\n"); fflush(stdout);
+      if (ok) { vTaskDelay(pdMS_TO_TICKS(300)); esp_restart(); }
     }
   }
 }
@@ -223,8 +242,8 @@ static void send_image(int id) {
     pkt[0] = 0xD1; pkt[1] = id & 0xFF; pkt[2] = sq & 0xFF; pkt[3] = sq >> 8; memcpy(pkt + 4, lastJpg + off, cl);
     bool ok = false;
     for (int tries = 0; tries < 25 && !ok; tries++) {
-      if (sq == 0 || tries > 2) { esp_now_send(BCAST, (uint8_t *)meta, strlen(meta)); esp_rom_delay_us(2500); }
-      ackFlag = false; esp_now_send(BCAST, pkt, 4 + cl);
+      if (sq == 0 || tries > 2) { linkSend(meta, strlen(meta)); esp_rom_delay_us(2500); }
+      ackFlag = false; linkSend(pkt, 4 + cl);
       const int64_t t0 = ms();
       while (ms() - t0 < 30) {
         if (ackFlag && ackId == (id & 0xFF) && ackSeq == sq) { ok = true; break; }
@@ -370,6 +389,8 @@ extern "C" void app_main() {
       if (nvs_get_i32(nh, "cx", &v) == ESP_OK) { roiCx = v; }
       if (nvs_get_i32(nh, "cy", &v) == ESP_OK) { roiCy = v; }
       if (nvs_get_i32(nh, "sz", &v) == ESP_OK) { roiSz = v; }
+      uint8_t key[32]; size_t n = 32;
+      if (nvs_get_blob(nh, "lk", key, &n) == ESP_OK && n == 32) secure.begin(key, esp_fill_random);
       nvs_close(nh);
     }
   }
@@ -387,6 +408,8 @@ extern "C" void app_main() {
   ESP_ERROR_CHECK(esp_wifi_start());
   esp_wifi_set_max_tx_power(44);                       // 11 dBm: enough for a few centimetres, keeps the board cool
   esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
+  sealLock = xSemaphoreCreateMutex();
+  ESP_LOGW(TAG, "link to the scale: %s", secure.on() ? "encrypted" : "not encrypted yet");
   ESP_ERROR_CHECK(esp_now_init());
   esp_now_register_recv_cb(on_recv);
   esp_now_peer_info_t peer{}; memcpy(peer.peer_addr, BCAST, 6); peer.channel = 0; peer.encrypt = false; peer.ifidx = WIFI_IF_STA;
