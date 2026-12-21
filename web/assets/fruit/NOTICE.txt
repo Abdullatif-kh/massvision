@@ -1,0 +1,3 @@
+Icons: Noto Emoji (2D, 128 px PNG) by Google, https://github.com/googlefonts/noto-emoji
+Images are licensed under the Apache License 2.0 (fonts under SIL OFL 1.1).
+For the scale's screen they were resized to 56 x 56 and converted to RGB565 (firmware/massvision_scale/icons.h).
