@@ -12,5 +12,6 @@ jobs:
           python tools/version.py
           awk -v v="## [$(cat VERSION)]" 'index($0, v) == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
           (cd web/firmware && sha256sum *.bin) > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --title "MassVision $(cat VERSION)" --notes-file notes.md web/firmware/*.bin firmware/camera/main/model.tflite SHA256SUMS.txt
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" $pre --title "MassVision $(cat VERSION)" --notes-file notes.md web/firmware/*.bin firmware/camera/main/model.tflite SHA256SUMS.txt
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -32,7 +32,7 @@ python -m uvicorn app.main:app --port 8000
    python tools/version.py
    ```
 
-4. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Leave the version number alone: it changes only with a release.
+4. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Leave the version number alone: it changes only with a release. The pull request asks which number your change would need, and [VERSIONING.md](VERSIONING.md) has the conditions with examples.
 5. Open the pull request and say what changes for the person using it. For the app, add a screenshot. For firmware, say whether you ran it on a real board.
 
 GitHub runs the same checks, plus the tests on Postgres, a Docker start and the test of the encrypted radio link.
@@ -41,10 +41,10 @@ Three things to keep in mind: new text on a page needs its Arabic line in `i18n.
 
 ## Making a release
 
-For maintainers. The meaning of the three numbers is explained in the [changelog](CHANGELOG.md).
+For maintainers. [VERSIONING.md](VERSIONING.md) says which number is right.
 
-1. `python tools/version.py 2.2.0` writes the number into the server and both firmwares.
-2. If the firmware changed, or for any new number, build both boards ([from source](docs/install.md#from-source)) and copy the files to `web/firmware/`.
+1. `python tools/version.py minor` (or `patch`, or `major`) writes the next number into the server and both firmwares. The steps below take 2.2.0 as the example.
+2. The firmware carries the number too, so build both boards ([from source](docs/install.md#from-source)) and copy the files to `web/firmware/`.
 3. In `CHANGELOG.md`, rename **Unreleased** to `[2.2.0] - date`, add a new empty **Unreleased**, and update the links at the bottom.
 4. `python tools/version.py` must say "everything agrees". Commit and push.
 5. `git tag v2.2.0 && git push origin v2.2.0`. GitHub then publishes the release with the notes from the changelog and the firmware files.

@@ -285,7 +285,15 @@ What we would do next, or advise you to do:
 
 **Contributions are welcome**, from a corrected sentence to a new board. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to run the project and send a change, and suggests where to start.
 
-Versions follow [Semantic Versioning](https://semver.org): in `2.1.0`, the first number changes when something old stops working with the new version, the second when something is added, the third when something is fixed. The server, the app and both firmwares always carry the same number, which is kept in [`VERSION`](VERSION). [CHANGELOG.md](CHANGELOG.md) says what changed in each, and [Releases](https://github.com/Abdullatif-kh/massvision/releases) has the files.
+Versions follow the worldwide standard, [Semantic Versioning](https://semver.org). The change decides which number goes up:
+
+| From 2.1.4 to | Condition |
+|---|---|
+| **3**.0.0 MAJOR | Something that worked before stops working, or the user must do something by hand |
+| 2.**2**.0 MINOR | Something new, and everything old keeps working |
+| 2.1.**5** PATCH | A repair, nothing new |
+
+[VERSIONING.md](VERSIONING.md) has the exact conditions, examples, and what to do if you publish **your own edition**. [CHANGELOG.md](CHANGELOG.md) says what changed in each version, and [Releases](https://github.com/Abdullatif-kh/massvision/releases) has the files.
 
 ## Repository
 

@@ -1,16 +1,13 @@
 # Changelog
 
-One version number covers the server, the web app and the firmware of both boards. It follows [Semantic Versioning](https://semver.org):
-
-| Number | Changes when | You have to |
-|---|---|---|
-| **2**.1.0 major | An older scale or server stops working with the new one, or stored data must be converted by hand | Read the notes before updating |
-| 2.**1**.0 minor | Something is added, and everything old keeps working | Update when you like |
-| 2.1.**0** patch | Something is repaired | Update |
+One version number covers the server, the web app and the firmware of both boards. It follows [Semantic Versioning](https://semver.org). [VERSIONING.md](VERSIONING.md) has the conditions for each number.
 
 New entries go under **Unreleased** until the next release. How to make a release is in [CONTRIBUTING.md](CONTRIBUTING.md#making-a-release).
 
 ## [Unreleased]
+
+### Added
+- Clear conditions for choosing a version number, with examples, and a tool that refuses a wrong one.
 
 ## [2.1.0] - 2026-12-22
 
