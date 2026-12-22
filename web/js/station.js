@@ -28,14 +28,13 @@ function phase(text, look) {
 
 function show(s) {
   now = s;
-  const alone = state.demo && s.screen.mode !== "off" && s.screen.mode !== "splash";             // the demo can see the board itself
   const loaded = s.online && s.weight_g >= 5, problem = s.stable && !s.product ? s.problem : null, p = s.product;
   $("#weight").textContent = kilos(s.weight_g);
   $("#weight").parentNode.classList.toggle("long", s.weight_g >= 10000);
   tape.to(s.weight_g);
   $("#calNote").hidden = !(s.online && !s.calibrated);
 
-  if (!s.online) phase(alone ? "No internet, selling on its own" : "The scale is off or not connected", "");
+  if (!s.online) phase("The scale is off or not connected", "");
   else if (p) phase(p.source === "manual" ? "Chosen by you" : "Recognised", "sold");
   else if (problem) phase("Not sold", "refused");
   else if (loaded) phase(s.stable ? "Looking…" : "Weighing…", "looking");
@@ -43,7 +42,7 @@ function show(s) {
 
   showView(s, loaded);
   showGuesses(loaded ? s.top : []);
-  showTicket(s, problem, alone);
+  showTicket(s, problem);
   $("#fix").hidden = !(s.online && s.stable);
   setText($("#wrongItem"), p ? "Wrong item?" : "Choose the item");
   $("#cancelSale").hidden = !s.sale;
@@ -88,7 +87,7 @@ function showGuesses(top) {
 }
 
 let printed = "";
-function showTicket(s, problem, alone) {
+function showTicket(s, problem) {
   const ticket = $("#ticket"), p = s.product;
   if (p) {
     const code = priceCode(p.id, Number(p.total), p.code), key = [s.session, p.id, s.weight_g, p.total, p.confidence].join();
@@ -107,15 +106,12 @@ function showTicket(s, problem, alone) {
     return;
   }
   printed = "";
-  const look = "ticket " + (problem ? "refused" : "idle"), title = problem ? problem.text : !s.online ? (alone ? "The server cannot see the scale" : "The scale is not connected") : "Put one kind of fruit or vegetable on the scale";
-  const text = problem ? problem.hint : !s.online ? (alone ? "Its own screen, below, still shows the item and the price. The sale arrives here when the internet is back." : state.demo ? "This is a simulated one. Turn it on, or just pick something from the shelf." : "Check its power and Wi-Fi. Sales it makes meanwhile arrive when it is back.") : "It is recognised, weighed and priced for you. The label prints here.";
-  $("#powerOn").hidden = !state.demo || s.online || s.screen.mode !== "off";
+  const look = "ticket " + (problem ? "refused" : "idle"), title = problem ? problem.text : !s.online ? "The scale is not connected" : "Put one kind of fruit or vegetable on the scale";
+  const text = problem ? problem.hint : !s.online ? "Check its power and Wi-Fi. Sales it makes meanwhile arrive when it is back." : "It is recognised, weighed and priced for you. The label prints here.";
   if (ticket.className !== look) ticket.className = look;
   setText($("#blankTitle"), title);
   setText($("#blankText"), text);
 }
-
-$("#powerOn").onclick = () => dispatchEvent(new Event("power-on"));                      // the online demo listens (js/demo.js)
 
 // ---- choosing the item by hand: big buttons, usable with a thumb
 $("#wrongItem").onclick = async () => {
@@ -168,7 +164,7 @@ const tape = (() => {
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     pen.clearRect(0, 0, w, h);
-    pen.font = "600 15px Archivo, Cairo, sans-serif"; pen.textAlign = "center"; pen.direction = document.dir || "ltr";
+    pen.font = '600 17px Plex, "Plex Arabic", sans-serif'; pen.textAlign = "center"; pen.direction = document.dir || "ltr";
     const first = Math.max(0, Math.floor(shown / 10 - w / 2 / STEP)), last = Math.min(1000, Math.ceil(shown / 10 + w / 2 / STEP));
     for (let i = first; i <= last; i++) {
       const x = w / 2 + (i - shown / 10) * STEP, big = i % 10 === 0;

@@ -8,26 +8,23 @@
 <meta name="theme-color" content="#131313">
 <meta property="og:title" content="MassVision: the smart produce scale">
 <meta property="og:description" content="Put a fruit on the scale: it is recognised, weighed and priced in about a second. Try it in the browser.">
-<meta property="og:image" content="https://abdullatif-kh.github.io/massvision/assets/cover.jpg">
+<meta property="og:image" content="https://abdullatif-kh.github.io/massvision/app/assets/cover.jpg">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<p id="demoBar" class="demobar" hidden>
-  <b>Online demo</b>
-  <span>The scale and server are simulated. The model, photos and sales are real (sale dates moved).</span>
-  <a href="#developer/install">Add your own scale</a>
-  <a href="https://github.com/Abdullatif-kh/massvision#build-one-step-by-step">How to build one</a>
-</p>
+<!-- The unevenness of thermal print, used for the price label and the receipt -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.35" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
 
 <header class="top" id="top" hidden>
   <a class="brand" href="#station" aria-label="MassVision, station page">
     <span class="mark"><img src="assets/mark.svg" alt=""></span><img class="word" src="assets/wordmark.svg" alt="MassVision">
   </a>
+  <span id="demoTag" class="demo-tag" hidden>Demo</span>
   <nav id="nav" aria-label="Pages">
     <a href="#station"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20l1-8h10l1 8M4 7h16l-2 5H6z"/></svg>Station</a>
     <a href="#sales"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Sales</a>
@@ -79,7 +76,7 @@
         </div>
         <div id="shelf" class="shelf" hidden>
           <h2>Put something on the scale</h2>
-          <p>Real photos and weights from the real scale. Some are not fruit: try to fool it. A photo of your own counts as 250 g.</p>
+          <p>This demo has a simulated scale. Choose an item and it is weighed, recognised and sold.</p>
           <div id="shelfItems" class="items"></div>
         </div>
       </div>
@@ -87,7 +84,7 @@
         <div class="printer">
           <div class="slot"></div>
           <article id="ticket" class="ticket idle" aria-live="polite">
-            <div class="blank"><p id="blankTitle"></p><p id="blankText"></p><button id="powerOn" class="btn main big" hidden>Turn on the ESP32</button></div>
+            <div class="blank"><p id="blankTitle"></p><p id="blankText"></p></div>
             <div class="label">
               <header><img src="assets/wordmark.svg" alt="MassVision"><span id="tkTime"></span></header>
               <h2 id="tkName"></h2>
@@ -110,7 +107,6 @@
         </section>
       </div>
     </div>
-    <section id="board" class="board" hidden></section>
   </section>
 
   <!-- ============================ sales -->

@@ -6,11 +6,11 @@ const W = 128, H = 160;
 let sheet, places, font;
 
 export const ready = (async () => {
-  const info = await (await fetch("assets/tft.json")).json();
+  const info = await (await fetch(new URL("../assets/tft.json", import.meta.url))).json();
   places = info.places;
   font = info.font.match(/../g).map(h => parseInt(h, 16));
   sheet = new Image();
-  sheet.src = "assets/tft.png";
+  sheet.src = new URL("../assets/tft.png", import.meta.url);
   await sheet.decode();
 })();
 

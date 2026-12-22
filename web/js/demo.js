@@ -1,4 +1,4 @@
-// The online demo: a simulated ESP32 and a simulated server, so the whole page works without hardware.
+// The demo of the app: a simulated scale and a simulated server, so every page works without hardware.
 //
 //   Board   does what firmware/massvision_scale and the camera board do: weighs (recorded weight curves), asks the camera, reports.
 //   server  answers the same paths as backend/app, from memory.
@@ -7,7 +7,6 @@
 // settles, and the 173 sales in the statistics. Their dates are moved so that the last day is today.
 import { $, $$, el, sleep, toast, useTransport } from "./core.js";
 import { loadModel, modelView } from "./model.js";
-import { makeScreen, ready } from "./screen.js";
 
 const now = () => Date.now() / 1000, uid = () => Math.random().toString(16).slice(2, 14), cents = v => (Math.round(v * 100 + 1e-7) / 100).toFixed(2);
 const LABELS = ["banana", "apple", "orange", "tomato", "cucumber", "other"], ROI = [320, 240, 480];
@@ -140,7 +139,7 @@ const routes = {
   "GET shop": () => db.shop, "PUT shop": (_, b) => { Object.assign(db.shop, b); return { ok: true }; },
   "GET staff": () => db.staff, "POST staff": (_, b) => { db.staff.push({ username: b.username, role: b.role }); return { ok: true }; }, "DELETE staff/*": ([name]) => { db.staff = db.staff.filter(u => u.username !== name); return { ok: true }; },
   "POST logout": () => { toast("There is no account in the online demo", true); throw new Refused(409, "No account"); }, "GET setup": () => ({ needed: false, code: false }),
-  "POST scales/*/commands": (_, b) => { if (!online()) refuse(409, "The scale is offline. Turn on the simulated ESP32 on the Station page."); const id = ++live.lastCommand; live.results[id] = { id, op: b.op, done: false }; live.queue.push({ id, ...b }); return live.results[id]; },
+  "POST scales/*/commands": (_, b) => { if (!online()) refuse(409, "The scale is offline. Wait a moment and try again."); const id = ++live.lastCommand; live.results[id] = { id, op: b.op, done: false }; live.queue.push({ id, ...b }); return live.results[id]; },
   "GET scales/*/commands/*": ([, id]) => live.results[id],
   "GET scales/*/shots": (_, __, q) => db.shots.slice(0, Number(q.get("limit") || 12)), "DELETE scales/*/shots": () => { db.shots = []; return { ok: true }; },
   "GET scales/*/telemetry": () => data.telemetry.slice(-60).map(([, scale, camera], i, all) => ({ ts: now() - (all.length - i) * 60, bot_temp: scale, cam_temp: camera })),
@@ -202,7 +201,7 @@ async function answer(path, { method = "GET", body } = {}) {
 
 // ================================================================ the scale: two boards
 const board = {
-  power: false, wifi: true, camera: true, item: null, placed: 0, weight: 0, locked: null, tries: 0, looking: false, answer: null, local: null, outbox: [], started: 0, unsure: "", demoStep: -1, demoAt: 0, wire: [],
+  power: false, wifi: true, camera: true, item: null, placed: 0, weight: 0, locked: null, tries: 0, looking: false, answer: null, local: null, outbox: [], started: 0, unsure: "", demoStep: -1, demoAt: 0,
   up() { return Math.round((Date.now() - this.started) / 1000); },
   temp(more) { return Math.round((38 + more + 12 * (1 - Math.exp(-this.up() / 300))) * 10) / 10; },
   booting() { return Date.now() - this.started < 2200; },
@@ -212,9 +211,8 @@ const board = {
     if (this.power) return;
     Object.assign(this, { power: true, started: Date.now(), locked: null, weight: 0, answer: null, local: null, tries: 0 });
     if (this.item) this.placed = Date.now() + 2200;
-    drawBoard();
   },
-  switchOff() { this.power = false; this.answer = this.local = null; live.seen = 0; drawBoard(); },
+  switchOff() { this.power = false; this.answer = this.local = null; live.seen = 0; },
   put(item) {
     this.switchOn();
     Object.assign(this, { item, placed: Math.max(Date.now(), this.started + 2200), trace: null, locked: null, tries: 0, answer: null, local: null, unsure: "" });
@@ -232,12 +230,10 @@ const board = {
   },
   grams() { return Math.round(this.locked ?? this.weight); },
 
-  async send(path, call, bytes) {                                       // one request over the simulated internet
-    const started = performance.now();
+  async send(call) {                                       // one request over the simulated internet
     await sleep(35 + Math.random() * 60);
     if (!this.server()) throw Error("no connection");
     const out = call();
-    this.wire.unshift({ path, bytes, ms: Math.round(performance.now() - started) }); this.wire.splice(4);
     return out;
   },
 
@@ -260,15 +256,15 @@ const board = {
       this.sending = true; this.sentAt = Date.now(); this.sent = this.grams(); this.sentStable = stable;
       const r = { grams: present ? this.grams() : 0, stable: stable && present, cal: true, link: this.camera, ch: 6, rssi: -58 - Math.round(Math.random() * 6), bot_temp: this.temp(8), raw: 184200 + Math.round(this.weight * 215.4), delta: Math.round(this.weight * 215.4 + (Math.random() - .5) * 90), range8: Math.round(40 + Math.random() * 90), thr: 1100, factor: 215.4, up: this.up(), heap: 142, fw: "simulated", ip: "192.168.1.24", ssid: "Shop Wi-Fi", state: !present ? "EMPTY" : stable ? "IDENTIFYING" : "SETTLING", tries: this.tries };
       try {
-        if (this.outbox.length && !present) { const list = this.outbox.splice(0); await this.send("offline", () => device.offline(list), 90 * list.length); toast(`${list.length === 1 ? "A sale" : list.length + " sales"} made offline arrived at the server`); }
-        const out = await this.send("report", () => device.report(r), 610);
+        if (this.outbox.length && !present) { const list = this.outbox.splice(0); await this.send(() => device.offline(list)); toast(`${list.length === 1 ? "A sale" : list.length + " sales"} made offline arrived at the server`); }
+        const out = await this.send(() => device.report(r));
         this.answer = out.display; if (out.cmd) this.run(out.cmd);
       } catch { /* sells on its own until the connection is back */ }
       this.sending = false;
     }
     if (!present) { this.tries = 0; this.unsure = ""; this.local = null; return; }
     const done = this.answer?.id || this.local || this.looking || this.deciding || !this.camera || this.tries >= 2 || !stable;
-    if (done || (this.server() && !this.answer?.session)) return;
+    if (done || (this.server() && (!this.answer?.session || !this.sentStable || this.sending))) return;     // the settled weight arrives first
     this.deciding = true;
     try { await this.decide(); } finally { this.deciding = false; }
   },
@@ -279,7 +275,7 @@ const board = {
     if (this.server()) {
       seen.session = this.answer?.session;
       try {
-        const out = await this.send("recognition", () => device.recognition(seen), 380);
+        const out = await this.send(() => device.recognition(seen));
         if (out.accepted) this.answer = out.display;
       } catch { return; }
       this.unsure = seen.label === "other" ? "Unknown item" : seen.conf < .7 ? `Low match ${Math.round(seen.conf * 100)}%` : "Unclear";
@@ -288,8 +284,7 @@ const board = {
       if (p?.active && seen.conf >= .7 && seen.margin >= .1) {
         this.local = { id: p.id, name: p.name, price: p.price_kg, total: cents(p.price_kg * this.grams() / 1000), confidence: seen.conf, offline: true };
         this.outbox.push({ product_id: p.id, product_name: p.name, weight_g: this.grams(), price_kg: p.price_kg, total: this.local.total, created: now() });
-        drawBoard();
-      } else this.unsure = "Unknown item";
+              } else this.unsure = "Unknown item";
     }
   },
 
@@ -345,28 +340,6 @@ async function ownPhoto(file) {
 }
 
 // ================================================================ what the visitor sees of it
-let paint = null, bits = {};
-const LINES = { report: ["POST /api/device/scale", "weight and state"], recognition: ["POST /api/device/scale/recognition", "name and certainty"], offline: ["POST /api/device/scale/offline", "sales made offline"] };
-function buildBoard() {
-  const canvas = el("canvas", { class: "tft", "aria-label": "Screen of the scale" });
-  paint = makeScreen(canvas);
-  const toggle = (key, name, text) => { const b = el("button", { class: "switch", role: "switch", onclick: () => { board[key] = !board[key]; drawBoard(); } }, el("i"), el("span", {}, el("b", {}, name), el("small", {}, text))); bits[key] = b; return b; };
-  bits.power = el("button", { class: "btn main big", onclick: () => board.power ? board.switchOff() : board.switchOn() });
-  bits.wire = el("ol", { class: "wire" }); bits.note = el("p", { class: "fine" });
-  $("#board").replaceChildren(el("figure", {}, canvas), el("div", { class: "stack" }, el("div", {}, el("h2", {}, "Simulated ESP32"), el("p", { class: "fine" }, "This is the screen on the scale. Switch things off and see what it does.")), bits.power, toggle("wifi", "Internet", "Off: it sells on its own"), toggle("camera", "Camera board", "Off: choose the item by hand"), bits.note),
-    el("div", { class: "stack" }, el("div", {}, el("h2", {}, "What it sends to the server"), el("p", { class: "fine" }, "Weighing and recognising happen on the scale. Only small messages leave it.")), bits.wire));
-  $("#board").hidden = false;
-}
-function drawBoard() {
-  if (!paint) return;
-  paint(board.screen());
-  bits.power.textContent = board.power ? "Turn off" : "Turn on the ESP32";
-  bits.wifi.setAttribute("aria-checked", board.wifi); bits.camera.setAttribute("aria-checked", board.camera);
-  bits.note.textContent = board.outbox.length ? `${board.outbox.length} ${board.outbox.length === 1 ? "sale is" : "sales are"} kept on the scale until the internet is back and the scale is empty.` : "";
-  const key = JSON.stringify(board.wire);
-  if (bits.wire.dataset.key !== key) { bits.wire.dataset.key = key; bits.wire.replaceChildren(...(board.wire.length ? board.wire.map(w => el("li", {}, el("code", {}, LINES[w.path][0]), el("span", {}, `${LINES[w.path][1]}, about ${w.bytes} bytes, answered in ${w.ms}\u00a0ms`))) : [el("li", {}, el("span", {}, "Nothing yet."))])); }
-}
-
 function buildShelf(items) {
   const press = button => $$(".item").forEach(b => b.setAttribute("aria-pressed", b === button));
   const icon = path => { const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24">${path}</svg>`; return s; };
@@ -384,7 +357,7 @@ function buildShelf(items) {
 }
 
 export async function startDemo() {
-  [data, model] = await Promise.all([fetch("demo/data.json").then(r => r.json()), loadModel(), ready]);
+  [data, model] = await Promise.all([fetch("demo/data.json").then(r => r.json()), loadModel()]);
   const extra = { banana: [24000, 5000], apple: [3200, 4000], orange: [18500, 5000], tomato: [21000, 5000], cucumber: [15500, 4000] };
   db.products = data.products.map(p => ({ was_kg: null, ...p, stock_g: extra[p.id][0], low_g: extra[p.id][1] }));
   const last = Math.max(...data.sales.map(s => s[4])), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(last * 1000).setHours(0, 0, 0, 0)) / 864e5);
@@ -393,7 +366,7 @@ export async function startDemo() {
   live.basketSince = now();
   log("server", "info", "MassVision started (simulated)");
   useTransport(answer);
-  addEventListener("power-on", () => board.switchOn());
-  buildBoard(); buildShelf(data.items); drawBoard();
-  setInterval(() => { if (!document.hidden) { board.think().catch(e => { board.looking = board.sending = board.deciding = false; console.error(e); }); drawBoard(); } }, 100);
+  buildShelf(data.items);
+  board.switchOn();
+  setInterval(() => { if (!document.hidden) { board.think().catch(e => { board.looking = board.sending = board.deciding = false; console.error(e); }); } }, 100);
 }

@@ -94,7 +94,8 @@ $$(".lang").forEach(b => { if (LANG === "ar") { b.textContent = "English"; b.lan
     state.demo = true;
     await (await import("./demo.js")).startDemo();
     document.body.classList.add("demo");
-    $("#demoBar").hidden = false;
+    $("#demoTag").hidden = false;
+    if (location.pathname.endsWith("/app/")) $(".brand").href = LANG === "ar" ? "../ar/" : "../";       // on the website the logo leads back to the first page
     state.token = "demo";
     return enter();
   }

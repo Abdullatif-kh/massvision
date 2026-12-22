@@ -1,5 +1,5 @@
 // Updates over Wi-Fi: what runs on every board, and one button that brings everything up to date.
-import { state, el, get, send, button, toast } from "./core.js";
+import { el, get, send, button, toast } from "./core.js";
 import { ownModel } from "./teach.js";
 
 const PART = { scale: "Scale board", camera: "Camera board", model: "What the camera knows" };
@@ -30,7 +30,7 @@ export function updates() {
         s.problem ? el("p", { class: "poor", role: "status" }, s.problem) : "",
         parts.includes("cable") ? el("p", {}, "Older firmware cannot update itself yet. Install the new one with the USB cable this one time; from then on it works without. ", el("a", { href: "#developer/install" }, "Install with the cable")) : "",
         can && !s.online && !s.busy.length ? el("p", { class: "note" }, "The scale is off or not connected. Switch it on, then update it here.") : "",
-        el("div", { class: "line" }, state.demo && !s.online && button("Turn on the ESP32", async () => { dispatchEvent(new Event("power-on")); await new Promise(r => setTimeout(r, 3500)); await load(); }, { wait: "Connecting…" }), (() => { const b = button("Update this scale", async () => { await send("POST", `scales/${s.id}/update`); await load(); }, { kind: "main", wait: "Starting…" }); b.disabled = !can || !s.online || !!s.busy.length; return b; })()));
+        el("div", { class: "line" }, (() => { const b = button("Update this scale", async () => { await send("POST", `scales/${s.id}/update`); await load(); }, { kind: "main", wait: "Starting…" }); b.disabled = !can || !s.online || !!s.busy.length; return b; })()));
     }));
   }
   load();
