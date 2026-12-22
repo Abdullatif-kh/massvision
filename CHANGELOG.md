@@ -9,9 +9,13 @@ New entries go under **Unreleased** until the next release. How to make a releas
 ### Added
 - **A website for the scale**, in English and Arabic: pictures first, few words, and what it does at a glance.
 - **Try the scale** on a page of its own: choose an item or use your own photo, switch the internet off, and see the receipt print.
+- **One bar on every page**: Home, Try it, Station, Sales, Products, Shop and Developer. The first page also shows a picture of each part of the app.
 
 ### Changed
 - New typeface everywhere, larger text and stronger contrast. Labels and receipts look like thermal prints.
+- Black is now the main colour, on the website and in the app. Lime only marks what matters: the main button, the live number and the page you are on.
+- Pages use the whole width, and everything grows on large screens.
+- Shorter explanations in Shop, Connect and Developer.
 - The demo is marked with a small "Demo" next to the name instead of a strip across the top, and no longer has its own panel of switches.
 - The demo of the shop app moved to [/app/](https://abdullatif-kh.github.io/massvision/app/). Old links still arrive.
 
