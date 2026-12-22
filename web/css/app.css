@@ -97,7 +97,7 @@ td { border-top: 1px solid var(--line); padding-block: 10px; padding-inline: 0 1
 .phase { font-size: 18px; font-weight: 600; color: var(--mute-dark); min-height: 27px; }
 .scale.sold .phase { color: var(--lime); } .scale.refused .phase { color: #ff9d92; }
 .weight { display: flex; align-items: baseline; gap: 12px; }
-.weight b { font-size: clamp(84px, 11.5vw, 156px); line-height: .92; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.weight b { font-size: clamp(84px, 10.4vw, 142px); line-height: .92; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .weight.long b { font-size: clamp(70px, 9vw, 124px); } .weight span { font-size: 28px; font-weight: 600; font-stretch: 75%; color: var(--mute-dark); }
 .guesses { list-style: none; display: grid; gap: 7px; margin-top: 8px; min-height: 92px; }
 .guesses li { display: grid; grid-template-columns: 86px 1fr 48px; gap: 12px; align-items: center; font-size: 16px; }
@@ -218,7 +218,7 @@ dialog { border: 0; border-radius: 18px; padding: 26px; width: min(94vw, 480px);
 [dir=rtl] :is(canvas, svg, .plot, .logbox, code, pre, .code) { direction: ltr; } [dir=rtl] pre { unicode-bidi: plaintext; text-align: start; }
 [dir=rtl] :is(.tip, .plot .key, .plot .none) { direction: rtl; }
 [dir=rtl] :is(h1, h2, .phase, .kpis b) { letter-spacing: 0; } [dir=rtl] h1 { line-height: 1.25; } [dir=rtl] h2 { line-height: 1.4; }
-[dir=rtl] .read .weight b { font-size: clamp(76px, 10vw, 138px); } [dir=rtl] .read .weight.long b { font-size: clamp(64px, 8vw, 112px); } [dir=rtl] .blank p { line-height: 1.45; }
+[dir=rtl] .read .weight b { font-size: clamp(76px, 9.6vw, 130px); } [dir=rtl] .read .weight.long b { font-size: clamp(64px, 8vw, 112px); } [dir=rtl] .blank p { line-height: 1.45; }
 [dir=rtl] .facts dd { unicode-bidi: plaintext; text-align: right; } [dir=rtl] .out { font-family: Archivo, Cairo, sans-serif; }
 [dir=rtl] .switch[aria-checked=true] i::after { transform: translateX(-22px); }
 [dir=rtl] #customerBody h2 { line-height: 1.25; } [dir=rtl] .receipt h2 { line-height: 1.4; } [dir=rtl] .label h2 { line-height: 1.25; }
