@@ -14,6 +14,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 ### Changed
 - New typeface everywhere, larger text and stronger contrast. Labels and receipts look like thermal prints.
 - Black is now the main colour, on the website and in the app. Lime only marks what matters: the main button, the live number and the page you are on.
+- The first page shows the device on the face of a shop scale, instead of a grey glow.
 - Sizes follow both the width and the height of the window: every part of the first page fits on one screen, on a phone, a laptop or a large screen.
 - Shorter explanations in Shop, Connect and Developer.
 - The demo is marked with a small "Demo" next to the name instead of a strip across the top, and no longer has its own panel of switches.

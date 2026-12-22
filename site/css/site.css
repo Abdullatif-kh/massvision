@@ -49,8 +49,12 @@ p { text-wrap: pretty; }
 .hero { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 3vw; height: max(440px, calc(100svh - 68px * var(--z))); }
 .hero .words { position: relative; z-index: 1; gap: calc(1.5 * var(--u)); padding-bottom: 3vh; }
 .hero p { font-size: calc(1.6 * var(--u)); line-height: 1.5; max-width: 19em; }
-.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; } .stage::before { content: ""; position: absolute; inset: -20% -45%; background: radial-gradient(closest-side, #8b9086 0, #6a6f66 28%, #3a3e39 58%, #131313 100%); }
-.device { position: relative; height: 88%; width: auto; max-width: none; animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; } .hero .stage { container-type: size; }
+/* the face of a shop scale, behind the device */
+.dial { position: relative; width: min(95cqh, 100cqw); aspect-ratio: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.face { position: absolute; inset: 0; width: 100%; height: 100%; fill: #e9ebe2; animation: settle 1.5s cubic-bezier(.2, .9, .3, 1) both; } .ticks { fill: none; stroke: #131313; } .nums { fill: #131313; font: 700 58px Plex, sans-serif; text-anchor: middle; }
+@keyframes settle { from { transform: rotate(-50deg); } 55% { transform: rotate(7deg); } 78% { transform: rotate(-2deg); } }
+.device { position: relative; left: 1.6%; height: 74%; width: auto; max-width: none; animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes rise { from { transform: translateY(70px); } }
 
 /* ---- why */
@@ -147,7 +151,7 @@ figcaption { font-size: 18px; color: var(--onink); margin-top: 8px; text-align: 
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } .top { height: 58px; gap: 10px; } .mark { width: 34px; height: 34px; } .mark img { width: 20px; } .top .word { display: block; height: 18px; } .only-wide { display: none !important; } .only-phone { display: block; }
   .go-try { margin-inline-start: auto; background: var(--lime); color: var(--ink); font-weight: 700; font-size: 16px; line-height: 1; border-radius: 8px; padding: 12px 14px; }
   #nav { position: fixed; z-index: 6; inset: auto 0 0; height: auto; margin: 0; gap: 0; padding: 0 6px env(safe-area-inset-bottom); background: var(--ink); border-top: 1px solid #373b3d; } #nav a { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 3px; padding: 9px 0 8px; font-size: 16px; } #nav svg { display: block; }
-  .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; gap: 10px; padding-top: 26px; } .hero p { font-size: 19px; } .hero .words { padding: 0; gap: 16px; } .stage { overflow: visible; } .stage::before { inset: -6% -20%; } .device { height: auto; width: min(72%, 320px); margin-bottom: 14px; }
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: auto; gap: 10px; padding-top: 26px; } .hero p { font-size: 19px; } .hero .words { padding: 0; gap: 16px; } .hero .stage { container-type: normal; padding: 6px 0 24px; } .dial { width: min(100%, 460px); }
   .why, .pair, .shop, .inside .wide, .more div, .advice .wide { grid-template-columns: minmax(0, 1fr); gap: 28px; } .more div { gap: 6px; padding-block: 20px; } .more h2 { font-size: 23px; } .why > img { max-height: 200px; } .open { width: min(100%, 330px); }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 12px; } .steps h3:not(:first-child) { margin-top: 14px; } .steps ol { grid-template-columns: minmax(0, 1fr); gap: 4px; } .steps li { padding: 8px 14px; border-radius: 0 !important; } .steps li:first-child { border-radius: 10px 10px 0 0 !important; } .steps li:last-child { border-radius: 0 0 10px 10px !important; }
   .second ol { grid-template-columns: minmax(0, 1fr); gap: 22px; } .ruler { margin-block: 24px 26px; }
