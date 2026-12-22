@@ -76,7 +76,7 @@
         </div>
         <div id="shelf" class="shelf" hidden>
           <h2>Put something on the scale</h2>
-          <p>This demo has a simulated scale. Choose an item and it is weighed, recognised and sold.</p>
+          <p>A simulated scale. Choose an item.</p>
           <div id="shelfItems" class="items"></div>
         </div>
       </div>
@@ -120,7 +120,7 @@
     <div class="ink"><h2 id="chartTitle">Revenue</h2><div id="revenueChart"></div></div>
     <div class="two">
       <div class="card"><h2>Best sellers</h2><div id="ranking"></div></div>
-      <div class="card"><h2>Busiest hours</h2><p class="fine">Share of sales by hour of the day, to plan staff and restocking.</p><div id="hours" class="hours"></div></div>
+      <div class="card"><h2>Busiest hours</h2><p class="fine">Darker means more sales.</p><div id="hours" class="hours"></div></div>
     </div>
     <div class="card">
       <div class="head"><h2>All sales</h2><div class="line"><button id="closeDay" class="btn">Close the day</button><button id="exportBtn" class="btn">Download CSV</button></div></div>
@@ -139,7 +139,7 @@
 
   <!-- ============================ shop -->
   <section id="shop" class="page" hidden>
-    <h1>Shop</h1>
+    <div class="head"><h1>Shop</h1></div>
     <div class="two">
       <div class="stack">
       <form id="shopForm" class="card">
@@ -147,7 +147,7 @@
         <label>Shop name<input id="shopName" maxlength="60"></label>
         <label>VAT number<input id="shopVat" inputmode="numeric" maxlength="15" pattern="3[0-9]{13}3" title="15 digits, starting and ending with 3"></label>
         <label>Message<input id="shopNote" maxlength="120"></label>
-        <p class="fine">With a VAT number, receipts show the 15% VAT and the QR code that ZATCA asks for on simplified invoices.</p>
+        <p class="fine">With a VAT number, receipts show the VAT and the ZATCA QR code.</p>
         <button class="btn main">Save</button>
       </form>
       <div class="card"><h2>Receipts</h2><div id="receiptList" class="tall"></div></div>
@@ -159,7 +159,7 @@
       <div class="card"><h2>Staff</h2><div id="staffList"></div>
         <form id="staffForm" class="line grow"><input id="staffName" placeholder="User name" aria-label="User name" required minlength="2" autocapitalize="none" autocomplete="off"><input id="staffPass" type="password" placeholder="Password (6 or more)" aria-label="Password" required minlength="6" autocomplete="new-password">
           <select id="staffRole" aria-label="Role"><option value="cashier">Cashier</option><option value="owner">Owner</option></select><button class="btn">Add</button></form>
-        <p class="fine">A cashier can sell and see sales. Only an owner changes prices, staff and scales.</p>
+        <p class="fine">Only an owner changes prices and staff.</p>
         <button id="logout" class="btn quiet">Sign out</button></div>
       </div>
     </div>

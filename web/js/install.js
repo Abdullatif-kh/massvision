@@ -75,7 +75,7 @@ const step = (n, title, ...inside) => el("section", { class: "card step" }, el("
 export function installPanel() {
   const cannot = !usable && el("p", { class: "note" }, "Installing from the browser needs Chrome or Edge on a computer. On this browser, download the files from the ", el("a", { href: "https://github.com/Abdullatif-kh/massvision/releases" }, "releases page"), " and follow the installation guide.");
   const intro = el("div", { class: "ink" }, el("h2", {}, "Add your scale"),
-    el("p", {}, state.demo ? "The scale you see on this site is simulated, but this page is real: with your own boards plugged in, steps 1 and 2 work right here. Step 3 needs your own server, because that is where your sales are kept." : "Four steps, about ten minutes. Keep both boards and their USB cables next to this computer."),
+    el("p", {}, state.demo ? "This page is real. Steps 1 and 2 work here with your boards, step 3 needs your own server." : "Four steps, about ten minutes. Keep both boards and their USB cables next to this computer."),
     el("p", {}, "Nothing built yet? ", el("a", { href: GUIDE + "build-one-step-by-step" }, "The guide shows every part and every wire"), "."));
 
   // ---- 1. firmware
@@ -104,7 +104,7 @@ export function installPanel() {
   const go = el("button", { class: "btn main", disabled: !usable }, "Connect and pair");
   const slug = text => { const s = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return s.length >= 3 ? s.slice(0, 40) : "scale-" + (s || [...text].reduce((n, c) => (n * 31 + c.charCodeAt()) % 1e6, 0)); };
   const pairForm = state.demo
-    ? el("div", { class: "stack" }, el("p", {}, "The scale needs a server to send its sales to. It runs on any laptop with Python and starts with one command. Then open this same page on it and go on with this step."),
+    ? el("div", { class: "stack" }, el("p", {}, "The server keeps your sales. Start it on any laptop with Python, then open this page there."),
       el("a", { class: "btn main", href: GUIDE + "step-6-start-the-server" }, "Start your own server"))
     : el("form", { class: "stack", onsubmit: async e => {
       e.preventDefault(); go.disabled = true; go.textContent = "Pairing…";
@@ -121,11 +121,11 @@ export function installPanel() {
   const refresh = () => get("scales").then(all => list.replaceChildren(...(all.length ? all.map(s => { const row = scaleRow(s); if (!s.gateway && !state.demo) row.append(button("Remove", async () => { await send("DELETE", "scales/" + s.id); await loadScales(); refresh(); }, { kind: "quiet" })); return row; }) : [el("p", { class: "fine" }, "None yet. Your scale appears here after step 3.")]))).catch(() => {});
   refresh();
   return el("div", { class: "stack" }, cannot, intro,
-    step(1, "Install the firmware", el("p", {}, "Plug one board into this computer with a USB data cable, press Install and choose the board in the list that opens. It takes about a minute and keeps an existing calibration and pairing. Later versions come over Wi-Fi."), el("ol", { class: "flash" }, flasher("scale"), flasher("camera"))),
-    step(2, "Link the two boards", el("p", {}, "The boards talk by radio. This gives both the same secret key, so nobody nearby can read or fake their messages. Do both, one after the other."), el("div", { class: "line" }, linker("camera"), linker("scale")), linkText),
+    step(1, "Install the firmware", el("p", {}, "Plug one board in with a USB data cable, press Install and choose it in the list. It takes about a minute."), el("ol", { class: "flash" }, flasher("scale"), flasher("camera"))),
+    step(2, "Link the two boards", el("p", {}, "This encrypts the radio between them. Do both, one after the other."), el("div", { class: "line" }, linker("camera"), linker("scale")), linkText),
     step(3, "Connect the scale to Wi-Fi and the server", pairForm),
-    step(4, "Calibrate, then sell", el("p", {}, "Put something of known weight on the scale once, so it learns what a gram is. After that, put a fruit on it: the sale appears on the Station page."), el("div", { class: "line" }, el("a", { class: "btn", href: "#developer/weight" }, "Open Weight"), el("a", { class: "btn", href: "#developer/camera" }, "Check the camera's view"))),
-    el("div", { class: "two" }, card2("Connected devices", list), card2("Several scales in one shop?", el("p", {}, "A gateway is a small computer in the shop that runs this same server. The scales talk to it, and it sends the results on to the cloud. The shop goes on working when the internet is down."),
+    step(4, "Calibrate, then sell", el("p", {}, "Weigh something of known weight once. Then put a fruit on the scale: the sale appears on the Station page."), el("div", { class: "line" }, el("a", { class: "btn", href: "#developer/weight" }, "Open Weight"), el("a", { class: "btn", href: "#developer/camera" }, "Check the camera's view"))),
+    el("div", { class: "two" }, card2("Connected devices", list), card2("Several scales in one shop?", el("p", {}, "A small computer in the shop joins the scales and keeps them going without internet."),
       el("div", { class: "line" }, button("Create a gateway token", async () => {
         if (state.demo) throw Error("Needs your own server");
         const { token } = await send("POST", "scales", { id: "gateway-" + Math.random().toString(36).slice(2, 6), name: "Shop gateway", type: "gateway" });

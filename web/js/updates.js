@@ -20,8 +20,8 @@ export function updates() {
   }
   function draw(u) {
     const old = u.scales.filter(s => Object.values(s.parts).includes("old")).length;
-    top.replaceChildren(el("h2", {}, `Version ${u.version}`), el("p", {}, !u.scales.length ? "No scale yet." : old ? "There is something new for your scales. An update takes one to three minutes per scale; it cannot sell during that time." : "Your scales run what this server has."),
-      el("p", { class: "fine" }, "An interrupted update does no harm: a board starts the new firmware only if every byte arrived, and returns to the old one if the new one cannot reach the server."));
+    top.replaceChildren(el("h2", {}, `Version ${u.version}`), el("p", {}, !u.scales.length ? "No scale yet." : old ? "An update is ready. The scale cannot sell for one to three minutes." : "Your scales run what this server has."),
+      el("p", { class: "fine" }, "An interrupted update does no harm."));
     list.replaceChildren(...u.scales.map(s => {
       const parts = Object.values(s.parts), can = parts.includes("old"), first = s.busy[0];
       return el("div", { class: "card" }, el("div", { class: "head" }, el("h2", { "data-raw": "" }, s.name), el("i", { class: "pill " + (s.online ? "ok" : "bad") }, s.online ? "Online" : "Offline")),

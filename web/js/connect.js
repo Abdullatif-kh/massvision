@@ -12,7 +12,7 @@ const picture = () => el("div", { class: "swap" }, el("b", {}, "Sales program"),
 export async function showPosCard(box) {
   const list = state.user.gateway ? [] : await get("connections").catch(() => []);
   box.replaceChildren(el("h2", {}, "Your sales program"), picture(),
-    ...(state.user.gateway ? [el("p", {}, "This is a gateway. Connect the sales program to the cloud server.")] : list.length ? list.map(c => el("div", { class: "row" }, el("b", { "data-raw": "" }, c.name), el("i", { class: "pill " + lamp(c)[0] }, lamp(c)[1]))) : [el("p", {}, "Every sale on the scale appears in your cashier or accounting program, and a price changed there is on all scales at once.")]),
+    ...(state.user.gateway ? [el("p", {}, "This is a gateway. Connect the sales program to the cloud server.")] : list.length ? list.map(c => el("div", { class: "row" }, el("b", { "data-raw": "" }, c.name), el("i", { class: "pill " + lamp(c)[0] }, lamp(c)[1]))) : [el("p", {}, "Sales go to it, and prices come from it.")]),
     ...(state.user.gateway ? [] : [el("a", { class: "btn main", href: "#connect" }, list.length ? "Open" : "Connect it")]));
 }
 
@@ -24,15 +24,15 @@ export async function openConnect() {
     const coded = products.filter(p => p.active && /^\d{1,5}$/.test(p.code || "")), active = products.filter(p => p.active).length, example = coded[0] || { id: "banana", name: "Banana", code: "101" }, code = priceCode(example.id, 2.44, example.code);
     const way = (n, title, who, ...inside) => el("section", { class: "card step" }, el("b", { class: "num", "aria-hidden": "true" }, String(n)), el("div", { class: "stack" }, el("div", {}, el("h2", {}, title), el("p", { class: "fine" }, who)), ...inside));
     box.replaceChildren(el("div", { class: "head" }, el("h1", {}, "Connect your sales program"), el("a", { class: "btn", href: "#shop" }, "Back to Shop")),
-      el("div", { class: "ink" }, picture(), el("p", {}, "Three ways. Start with the first one: it needs nothing but numbers, and works with almost every cash register. The other two add to it.")),
+      el("div", { class: "ink" }, picture(), el("p", {}, "Three ways. Start with the first, the easiest.")),
       way(1, "Scan the label at the till", "For every program that can read scale barcodes. Nothing to install.",
         el("div", { class: "scan" }, el("figure", {}, el("div", { class: "code" }, el("div", { class: "bars" }), el("span", { dir: "ltr" }, code)), el("figcaption", { dir: "ltr" }, "21 · ", el("b", {}, code.slice(2, 7)), " · ", el("b", {}, code.slice(7, 12)), " · ", code.slice(12))),
           el("ol", { class: "steps" }, el("li", {}, "Give every product here the same number it has in your program (1 to 5 digits)."), el("li", {}, "In your program, turn on scale barcodes with this pattern: ", el("b", {}, "starts with 21, then 5 digits product, 5 digits price in halalas.")), el("li", {}, "The cashier scans the label: the product and the price appear."))),
         el("p", {}, coded.length === active ? "All products have a number." : `${coded.length} of ${active} products have a number.`), el("div", { class: "line" }, el("a", { class: "btn main", href: "#products" }, "Give products their numbers"))),
       way(2, "Bring the prices as a file", "For programs that can export a price list, or for prices kept in Excel.",
-        el("p", {}, "Export the list from your program and choose it on the Products page. You see every change before it is saved."), el("div", { class: "line" }, el("a", { class: "btn", href: "#products" }, "Open Products, then Price list file"))),
+        el("p", {}, "Choose the file on the Products page. You see every change before it is saved."), el("div", { class: "line" }, el("a", { class: "btn", href: "#products" }, "Open Products, then Price list file"))),
       way(3, "Automatic, both ways", "For programs with an API, or with a developer who can add a few lines.",
-        el("p", {}, "A new price in the program is on every scale with the next item. Every sale, correction and receipt arrives in the program within seconds. If the program is off, the sales wait and nothing is lost."),
+        el("p", {}, "Prices and sales move within seconds. If the program is off, the sales wait."),
         ...list.map(connection), addForm(list)));
     box.querySelector(".bars").innerHTML = barcodeSvg(code);
   } catch (e) { toast(e.message, true); }

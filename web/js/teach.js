@@ -46,7 +46,7 @@ export function teach() {
     if (!(label in p.labels)) label = labels.map(([l]) => l).find(l => !p.known.includes(l)) || ("apple" in p.labels ? "apple" : labels[0][0]);         // a new product first, otherwise the one with the fewest photos
     const choose = el("div", { class: "choices" }, labels.map(([l, n]) => el("button", { type: "button", "aria-pressed": String(l === label), onclick: () => { label = l; pose = null; last = null; draw(p); } }, labelName(l), el("small", {}, done(l) ? "All photos taken" : p.known.includes(l) ? n ? `Already known, ${n} new photos` : "Already known" : `${n} photos`))),
       el("a", { class: "new", href: "#products/new" }, "+ New item", el("small", {}, "Add it as a product")));
-    const parts = [el("div", { class: "ink" }, el("h2", {}, "Teach the camera a new fruit"), el("p", {}, "The camera learns from photos taken on your own scale. The page says what to photograph, you put the item down and press the button: 40 photos, about ten minutes."), el("p", {}, "A model only recognises what it has seen. That is why it needs the item with and without a bag, in low and in bright light, turned and moved.")),
+    const parts = [el("div", { class: "ink" }, el("h2", {}, "Teach the camera a new fruit"), el("p", {}, "The page says what to photograph. 40 photos, about ten minutes.")),
       card(1, "Choose the item", choose)];
     {
       const poses = plan(label);
@@ -71,10 +71,10 @@ export function teach() {
         last && el("div", { class: "line", role: "status" }, el("p", { class: last.seen[0] }, last.seen[1]), button("Undo", async () => { const reply = await send("DELETE", "photos/" + last.id); last = null; draw(reply); }, { kind: "quiet" })),
         label !== "other" && el("p", { class: "fine" }, "Then do the same for \u201cNot fruit\u201d, with four short steps. It keeps the scale from selling an empty bag.")));
     }
-    parts.push(card(3, "Train", el("p", {}, "Download your photos, open the training page and give it the file. It runs on Google's computers for free and takes about 20 minutes. Our 751 photos are added by themselves, so the camera also keeps what it already knows."),
+    parts.push(card(3, "Train", el("p", {}, "Download your photos and give the file to the training page. It is free and takes about 20 minutes."),
         el("div", { class: "line" }, button("Download my photos", async () => download(await (await request("photos.zip", { raw: true })).blob(), "massvision-photos.zip"), { kind: "main", wait: "Preparing…" }), el("a", { class: "btn", href: COLAB, target: "_blank", rel: "noopener" }, "Open the training page")),
         el("p", { class: "fine" }, "On your own computer: ", el("code", {}, "python model/train.py --photos massvision-photos.zip"), ". The photos then never leave it. ", el("a", { href: REPO + "docs/model.md#teach-it-a-new-fruit", target: "_blank", rel: "noopener" }, "Guide"))),
-      card(4, "Load the new model", el("p", {}, "The training gives you a file that ends in .mvmodel. Choose it here, then send it to the scale with one button."), ownModel()));
+      card(4, "Load the new model", el("p", {}, "Choose the .mvmodel file from the training, then send it to the scale."), ownModel()));
     const toggle = el("input", { type: "checkbox", checked: p.collect });
     toggle.onchange = () => send("PUT", "photos/collect", { on: toggle.checked }).then(draw).catch(e => toast(e.message, true));
     parts.push(el("div", { class: "card" }, el("h2", {}, "Learn while selling"), el("label", { class: "check" }, toggle, "Keep a photo of every item that is sold"), el("p", { class: "fine" }, `${p.collected} photos so far. They are in the ZIP too, for you to look through. Training uses only the photos you took above.`)));
