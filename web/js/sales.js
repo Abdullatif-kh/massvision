@@ -1,11 +1,17 @@
 // Sales: what was sold, when, compared with the time before, and what needs attention.
 import { LOCALE, $, $$, el, state, get, send, request, toast, download, kilos, money, when, store, picture, isOwner, confirmed, dialog, busy } from "./core.js";
 import { barChart } from "./charts.js";
+import { openAdvice } from "./advice.js";
 
 const DAY = 86400, midnight = (back = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d.getTime() / 1000; };
 let days = null, sales = [], shown = 12;
 
-export async function openSales() {
+$$("#salesTabs button").forEach(b => b.onclick = () => { location.hash = b.dataset.part === "advice" ? "sales/advice" : "sales"; });
+export async function openSales(part) {
+  const advice = part === "advice";
+  $$("#salesTabs button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.part === "advice") === advice));
+  $("#advice").hidden = !advice; $("#report").hidden = $("#range").hidden = advice;
+  if (advice) return openAdvice($("#advice"));
   days ??= Number(store.get("days", state.demo ? 30 : 7));
   $$("#range button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.days) === days));
   const since = days ? midnight(days - 1) : 0;
