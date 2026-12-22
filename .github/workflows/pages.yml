@@ -1,5 +1,5 @@
-name: Online demo
-on: { push: { branches: [main], paths: ["web/**", ".github/workflows/pages.yml"] }, workflow_dispatch: {} }
+name: Website
+on: { push: { branches: [main], paths: ["web/**", "site/**", "tools/build_site.py", "docs/images/device-*.webp", ".github/workflows/pages.yml"] }, workflow_dispatch: {} }
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
@@ -8,7 +8,8 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/build_site.py
       - uses: actions/upload-pages-artifact@v3
-        with: { path: web }
+        with: { path: _site }
       - id: pages
         uses: actions/deploy-pages@v4

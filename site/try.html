@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="{lang}" dir="{dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[[Try the scale: MassVision||جرّب الميزان: MassVision]]</title>
+<meta name="description" content="[[Put something in the bowl and watch the MassVision scale recognise, weigh and price it.||ضع شيئًا في الوعاء وشاهد ميزان MassVision يتعرّف عليه ويزنه ويسعّره.]]">
+<meta name="theme-color" content="#f3f4ee">
+<meta property="og:title" content="[[Try the MassVision scale||جرّب ميزان MassVision]]">
+<meta property="og:image" content="https://abdullatif-kh.github.io/massvision/app/assets/cover.jpg">
+<link rel="icon" href="{root}app/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{root}css/site.css">
+<script src="{root}js/site.js"></script>
+<script type="module" src="{root}js/try.js"></script>
+</head>
+<body class="trying">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.35" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></svg>
+<header class="top wide">
+  <a class="logo" href="../"><img src="{root}app/assets/wordmark.svg" alt="[[MassVision, first page||MassVision، الصفحة الرئيسية]]"></a>
+  <a class="back" href="../">[[Back to the site||العودة إلى الموقع]]</a>
+  <a class="lang" href="[[../ar/try/||../../try/]]" lang="[[ar||en]]" data-lang="[[ar||en]]">[[العربية||English]]</a>
+</header>
+<main class="wide">
+  <div class="intro">
+    <h1>[[Try the scale||جرّب الميزان]]</h1>
+    <p>[[A simulation, with real photos and real weights.||محاكاة بصور حقيقية وأوزان حقيقية.]]</p>
+  </div>
+  <div class="bench">
+    <section class="tray" aria-labelledby="trayTitle">
+      <h2 id="trayTitle">[[Choose an item||اختر صنفًا]]</h2>
+      <div id="items"></div>
+    </section>
+    <section class="machine" aria-label="[[The scale||الميزان]]">
+      <div class="faces">
+        <figure><div class="bowl" id="bowl"><img id="photo" src="{root}app/demo/photos/empty.jpg" alt=""><i></i></div><figcaption>[[What the camera sees||ما تراه الكاميرا]]</figcaption></figure>
+        <figure><canvas id="tft" width="128" height="160" aria-hidden="true"></canvas><figcaption>[[The scale's screen||شاشة الميزان]]</figcaption></figure>
+      </div>
+      <div class="answer" role="status"><b id="say">[[Loading…||جارٍ التحميل…]]</b><span id="more"></span></div>
+      <button id="net" class="net" type="button" role="switch" aria-checked="true"><i></i><span><b>[[Internet||الإنترنت]]</b><small id="netSays"></small></span></button>
+    </section>
+    <section class="till" aria-label="[[Receipt||الفاتورة]]">
+      <div class="slot"></div>
+      <div id="paper" class="paper"><p class="wait">[[The receipt prints here||تُطبع الفاتورة هنا]]</p></div>
+    </section>
+  </div>
+  <p class="next"><a href="{root}app/">[[See the shop owner's app||شاهد تطبيق صاحب المتجر]]</a></p>
+</main>
+<noscript>[[This page needs JavaScript.||هذه الصفحة تحتاج JavaScript.]]</noscript>
+</body>
+</html>

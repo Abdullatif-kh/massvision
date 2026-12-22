@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="{lang}" dir="{dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[[MassVision: the scale that sees what you weigh||MassVision: ميزان يرى ما تزنه]]</title>
+<meta name="description" content="[[A produce scale with a camera. It recognises fruit and vegetables, weighs them and shows the price in about a second.||ميزان خضار وفواكه بكاميرا. يتعرّف على الصنف ويزنه ويعرض سعره خلال ثانية تقريبًا.]]">
+<meta name="theme-color" content="#d8ed28">
+<meta property="og:title" content="[[MassVision: the scale that sees what you weigh||MassVision: ميزان يرى ما تزنه]]">
+<meta property="og:description" content="[[It recognises fruit and vegetables, weighs them and shows the price in about a second.||يتعرّف على الخضار والفواكه ويزنها ويعرض سعرها خلال ثانية تقريبًا.]]">
+<meta property="og:image" content="https://abdullatif-kh.github.io/massvision/app/assets/cover.jpg">
+<link rel="alternate" hreflang="en" href="https://abdullatif-kh.github.io/massvision/">
+<link rel="alternate" hreflang="ar" href="https://abdullatif-kh.github.io/massvision/ar/">
+<link rel="icon" href="{root}app/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{root}app/assets/icon-180.png">
+<link rel="preload" href="{root}app/assets/fonts/plex-[[sans||arabic-700]].woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{root}css/site.css">
+<script src="{root}js/site.js"></script>
+</head>
+<body>
+<div class="opening">
+  <header class="top wide">
+    <a class="logo" href="./"><img src="{root}app/assets/wordmark.svg" alt="MassVision"></a>
+    <nav aria-label="[[Sections||أقسام الصفحة]]"><a href="#how">[[How it works||كيف يعمل]]</a><a href="#features">[[Features||المزايا]]</a><a href="#inside">[[Inside||من الداخل]]</a></nav>
+    <a class="lang" href="[[ar/||../]]" lang="[[ar||en]]" data-lang="[[ar||en]]">[[العربية||English]]</a>
+  </header>
+  <div class="hero wide">
+    <div class="words">
+      <h1>[[The scale that sees what you weigh||ميزان يرى ما تزنه]]</h1>
+      <p>[[It knows the item, weighs it and shows the price, in about a second.||يعرف الصنف، ويزنه، ويعرض سعره خلال ثانية تقريبًا.]]</p>
+      <a class="btn" href="try/">[[Try the scale||جرّب الميزان]]</a>
+    </div>
+    <img class="device" src="{root}img/device-top.webp" width="1108" height="1400" alt="[[The scale from above: three tomatoes in the bowl, the camera over them, the price on the small screen||الميزان من الأعلى: ثلاث حبات طماطم في الوعاء، والكاميرا فوقها، والسعر على الشاشة الصغيرة]]">
+  </div>
+</div>
+
+<main>
+<section class="why wide">
+  <div class="words">
+    <h2>[[No list to search||بلا قائمة ولا بحث]]</h2>
+    <p>[[Put the item down. The scale does the rest.||ضع الصنف، والباقي على الميزان.]]</p>
+  </div>
+  <img src="{root}img/device-front.webp" width="1200" height="905" loading="lazy" alt="[[The scale from the front, with the MassVision name on the box||الميزان من الأمام، وعلى الصندوق اسم MassVision]]">
+  <div class="steps">
+    <h3>[[An ordinary scale||الميزان العادي]]</h3>
+    <ol><li>[[Put it down||ضع الصنف]]</li><li>[[Open the list||افتح القائمة]]</li><li>[[Find the name||ابحث عن الاسم]]</li><li>[[Choose it||اختره]]</li><li>[[Read the price||اقرأ السعر]]</li></ol>
+    <h3>MassVision</h3>
+    <ol class="ours"><li>[[Put it down||ضع الصنف]]</li><li>[[Read the price||اقرأ السعر]]</li></ol>
+  </div>
+</section>
+
+<section class="second" id="how">
+  <div class="wide">
+    <h2>[[One second to the price||ثانية واحدة إلى السعر]]</h2>
+    <div class="ruler" aria-hidden="true"><i></i></div>
+    <ol>
+      <li><b class="time">0.0 <small>[[s||ث]]</small></b><img class="seen" src="{root}app/demo/photos/tomatoes.jpg" width="320" height="240" loading="lazy" alt="[[Two tomatoes, photographed by the scale's camera||حبتا طماطم كما صوّرتهما كاميرا الميزان]]"><h3>[[You put it down||تضع الصنف]]</h3></li>
+      <li><b class="time">0.7 <small>[[s||ث]]</small></b><img class="screen" src="{root}img/screen-weighing.png" width="128" height="160" loading="lazy" alt="[[The scale's screen: weighing||شاشة الميزان أثناء الوزن]]"><h3>[[The weight settles||يثبت الوزن]]</h3></li>
+      <li><b class="time">1.1 <small>[[s||ث]]</small></b><img class="screen" src="{root}img/screen-tomato.png" width="128" height="160" loading="lazy" alt="[[The scale's screen: Tomato, weight, price and total||شاشة الميزان: طماطم مع الوزن والسعر والإجمالي]]"><h3>[[Name and price||الاسم والسعر]]</h3></li>
+    </ol>
+  </div>
+</section>
+
+<section class="pair wide" id="features">
+  <div class="pics unsure"><img class="seen" src="{root}app/demo/photos/mouse.jpg" width="320" height="240" loading="lazy" alt="[[A computer mouse in the bowl||فأرة كمبيوتر في الوعاء]]"><img class="screen" src="{root}img/screen-unsure.png" width="128" height="160" loading="lazy" alt="[[The scale's screen: Not sure||شاشة الميزان: غير متأكد]]"></div>
+  <div class="words">
+    <h2>[[When in doubt, it asks||إذا شكّ سألك]]</h2>
+    <p>[[It never sells on a guess.||لا يبيع بالتخمين أبدًا.]]</p>
+    <p class="proof"><b>166 [[of||من]] 167</b> <a href="https://github.com/Abdullatif-kh/massvision/blob/main/docs/model.md">[[new photos recognised correctly||صورة جديدة عرفها بشكل صحيح]]</a></p>
+  </div>
+</section>
+
+<section class="offline">
+  <div class="wide pair flip">
+    <div class="pics"><img class="tall" src="{root}img/device-side.webp" width="760" height="1223" loading="lazy" alt="[[The scale from the side, the camera on its arm above the bowl||الميزان من الجانب، والكاميرا على ذراعها فوق الوعاء]]"></div>
+    <div class="words">
+      <h2>[[No internet? It keeps selling||ينقطع الإنترنت ويستمر البيع]]</h2>
+      <p>[[The sales are kept, and sent when it is back.||يحفظ المبيعات، ويرسلها حين يعود الاتصال.]]</p>
+    </div>
+  </div>
+</section>
+
+<section class="shop wide">
+  <div class="words">
+    <h2>[[Your shop, on your phone||متجرك في جوالك]]</h2>
+    <p>[[Sales, prices and receipts, from anywhere.||مبيعاتك وأسعارك وفواتيرك من أي مكان.]]</p>
+    <a class="btn line" href="{root}app/">[[Look around the app||تصفّح التطبيق]]</a>
+  </div>
+  <div class="phones"><img src="{root}img/phone-receipt-{lang}.webp" width="390" height="844" loading="lazy" alt="[[A tax receipt in the app||فاتورة ضريبية في التطبيق]]"><img src="{root}img/phone-products-{lang}.webp" width="390" height="844" loading="lazy" alt="[[Products and prices in the app||المنتجات والأسعار في التطبيق]]"></div>
+</section>
+
+<section class="advice">
+  <div class="wide">
+    <div class="words">
+      <h2>[[It tells you what to buy tomorrow||يخبرك ماذا تشتري غدًا]]</h2>
+      <p>[[Worked out from your own sales.||يحسبها من مبيعاتك أنت.]]</p>
+    </div>
+    <picture><source media="(max-width: 860px)" srcset="{root}img/advice-phone-{lang}.webp" width="720" height="1600"><img src="{root}img/advice-{lang}.webp" width="1756" height="1115" loading="lazy" alt="[[The advice page: how much to buy of each item||صفحة النصائح: كم تشتري من كل صنف]]"></picture>
+  </div>
+</section>
+
+<section class="more wide">
+  <div><h2>[[Works with your sales program||يعمل مع برنامج مبيعاتك]]</h2><p>[[By barcode, Excel or API.||بالباركود أو Excel أو API.]]</p></div>
+  <div><h2>[[Learns new items||يتعلّم أصنافًا جديدة]]</h2><p>[[With 40 photos of each.||بأربعين صورة لكل صنف.]]</p></div>
+  <div><h2>[[Your data stays yours||بياناتك تبقى عندك]]</h2><p>[[On your own server.||على خادمك أنت.]]</p></div>
+</section>
+
+<section class="inside" id="inside">
+  <div class="wide">
+    <div class="open"><img src="{root}img/inside.webp" width="1009" height="780" loading="lazy" alt="[[The open box: wires, boards and the load cell||الصندوق مفتوحًا: الأسلاك واللوحات وحساس الوزن]]"><i style="left:37.6%;top:16%">1</i><i style="left:41.4%;top:57%">2</i><i style="left:65%;top:61%">3</i><i style="left:27.5%;top:32%">4</i></div>
+    <div class="words">
+      <h2>[[What is inside||ماذا بداخله؟]]</h2>
+      <ol><li>[[Screen||الشاشة]]</li><li>[[Scale board||لوحة الميزان]]</li><li>[[Weight sensor||حساس الوزن]]</li><li>[[Camera cable||سلك الكاميرا]]</li></ol>
+      <a class="btn light" href="https://github.com/Abdullatif-kh/massvision#build-one-step-by-step">[[Build your own||ابنِ ميزانك]]</a>
+    </div>
+  </div>
+</section>
+
+<section class="go">
+  <div class="wide">
+    <h2>[[Choose one and try it||اختر صنفًا وجرّب]]</h2>
+    <ul>
+      <li><a href="try/?item=tomatoes"><img src="{root}app/demo/photos/tomatoes.jpg" width="320" height="240" loading="lazy" alt="">[[Tomatoes||طماطم]]</a></li>
+      <li><a href="try/?item=bananas"><img src="{root}app/demo/photos/bananas.jpg" width="320" height="240" loading="lazy" alt="">[[Bananas||موز]]</a></li>
+      <li><a href="try/?item=oranges"><img src="{root}app/demo/photos/oranges.jpg" width="320" height="240" loading="lazy" alt="">[[Oranges||برتقال]]</a></li>
+      <li><a href="try/?item=cucumbers"><img src="{root}app/demo/photos/cucumbers.jpg" width="320" height="240" loading="lazy" alt="">[[Cucumbers||خيار]]</a></li>
+      <li><a href="try/?item=phone"><img src="{root}app/demo/photos/phone.jpg" width="320" height="240" loading="lazy" alt="">[[A phone||جوال]]</a></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wide"><img src="{root}app/assets/wordmark.svg" alt="MassVision"><p>[[Open source, MIT licence||مفتوح المصدر برخصة MIT]]</p><nav aria-label="[[Links||روابط]]"><a href="try/">[[Try the scale||جرّب الميزان]]</a><a href="{root}app/">[[The app||التطبيق]]</a><a href="https://github.com/Abdullatif-kh/massvision">GitHub</a></nav></div></footer>
+</body>
+</html>

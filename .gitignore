@@ -32,3 +32,6 @@ node_modules/
 CLAUDE.md
 AGENTS.md
 .claude/
+
+# The website, put together by tools/build_site.py
+/_site/

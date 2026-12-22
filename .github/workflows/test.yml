@@ -33,8 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: for f in web/js/*.js; do cp "$f" /tmp/check.mjs && node --check /tmp/check.mjs || exit 1; done
+      - run: for f in web/js/*.js site/js/*.js; do cp "$f" /tmp/check.mjs && node --check /tmp/check.mjs || exit 1; done
       - run: node tools/test_forecast.mjs
+      - run: python3 tools/build_site.py
   firmware:
     runs-on: ubuntu-latest
     steps:
