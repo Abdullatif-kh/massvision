@@ -24,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          cd deploy
           printf 'POSTGRES_PASSWORD=ci\nMASSVISION_SETUP_CODE=ci\n' > .env
           docker compose up -d --build --wait
           curl -fsS localhost:8000/api/health
@@ -33,3 +34,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: for f in web/js/*.js; do cp "$f" /tmp/check.mjs && node --check /tmp/check.mjs || exit 1; done
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/version.py
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libmbedtls-dev
+      - run: g++ -std=c++17 -Wall firmware/test/secure_link_test.cpp -lmbedcrypto -o link_test && ./link_test

@@ -48,7 +48,7 @@ async def lifespan(_: FastAPI):
     db.close()
 
 
-app = FastAPI(title="MassVision", version="2.0.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+app = FastAPI(title="MassVision", version="2.1.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 app.include_router(shop.router)
 app.include_router(devices.router)
 app.include_router(gateway.router)

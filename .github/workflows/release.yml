@@ -1,0 +1,16 @@
+# Pushing a tag such as v2.1.0 publishes a release: notes from CHANGELOG.md, files from web/firmware/.
+name: Release
+on: { push: { tags: ["v*.*.*"] } }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test "v$(cat VERSION)" = "$GITHUB_REF_NAME"
+          python tools/version.py
+          awk -v v="## [$(cat VERSION)]" 'index($0, v) == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
+          (cd web/firmware && sha256sum *.bin) > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --title "MassVision $(cat VERSION)" --notes-file notes.md web/firmware/*.bin firmware/camera/main/model.tflite SHA256SUMS.txt
+        env: { GH_TOKEN: "${{ github.token }}" }
