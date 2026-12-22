@@ -10,6 +10,8 @@
   // First visit: an Arabic browser gets the Arabic page
   if (here === "en" && (saved || (navigator.language?.startsWith("ar") ? "ar" : "en")) === "ar" && !location.pathname.includes("/try")) return location.replace("ar/" + location.search + location.hash);
 
+  try { localStorage.setItem(key, here); } catch { /* private window */ }                          // the app opens in the language of this page
+
   addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click", () => { try { localStorage.setItem(key, a.dataset.lang); } catch { /* same */ } }));
     const second = document.querySelector(".second");

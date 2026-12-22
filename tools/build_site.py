@@ -5,7 +5,8 @@
     /try/        try the scale                site/try.html   (/ar/try/ in Arabic)
     /app/        the shop app as a demo       web/            (the same files that the server serves)
 
-A text is written once in both languages: [[English||Arabic]]. {root}, {lang} and {dir} are filled in for each page.
+Every page starts with site/header.html, the same bar as in the app.
+A text is written once in both languages: [[English||Arabic]]. {root}, {base}, {other}, {lang} and {dir} are filled in for each page.
 
     python tools/build_site.py            build
     python tools/build_site.py --serve    build, then show it on http://localhost:8090
@@ -29,13 +30,17 @@ for folder in ("css", "js", "img"):
 for name in DEVICE:
     shutil.copy(ROOT / "docs" / "images" / f"{name}.webp", OUT / "img")
 
-for source, place in (("index.html", ""), ("try.html", "try/")):
-    text = (ROOT / "site" / source).read_text(encoding="utf-8")
+header = (ROOT / "site" / "header.html").read_text(encoding="utf-8")
+for source, place, name in (("index.html", "", "home"), ("try.html", "try/", "try")):
+    text = (ROOT / "site" / source).read_text(encoding="utf-8").replace("{header}", header.replace(f'data-page="{name}"', 'aria-current="page"'))
+    text = re.sub(r' data-page="\w+"', "", text)
     for lang, folder in (("en", ""), ("ar", "ar/")):
         path = folder + place
         page = re.sub(r"\[\[(.*?)\|\|(.*?)\]\]", lambda m: m[1 if lang == "en" else 2], text, flags=re.S)
         (OUT / path).mkdir(parents=True, exist_ok=True)
-        page = page.replace("{root}", "../" * path.count("/")).replace("{lang}", lang).replace("{dir}", "ltr" if lang == "en" else "rtl")
+        root = "../" * path.count("/")
+        page = page.replace("{base}", root + folder or "./").replace("{other}", root + ("ar/" if lang == "en" else "") + place)      # the same language, the other language
+        page = page.replace("{root}", root).replace("{lang}", lang).replace("{dir}", "ltr" if lang == "en" else "rtl")
         if left := re.search(r"\[\[|\|\||\]\]|\{\w+\}", page):
             sys.exit(f"{source}: '{left[0]}' was not filled in")
         for link in re.findall(r'(?:src|href)="(?!https?:|#|data:)([^"?#]+)', page):    # a wrong path should stop here, not on the website

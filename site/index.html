@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>[[MassVision: the scale that sees what you weigh||MassVision: ميزان يرى ما تزنه]]</title>
 <meta name="description" content="[[A produce scale with a camera. It recognises fruit and vegetables, weighs them and shows the price in about a second.||ميزان خضار وفواكه بكاميرا. يتعرّف على الصنف ويزنه ويعرض سعره خلال ثانية تقريبًا.]]">
-<meta name="theme-color" content="#d8ed28">
+<meta name="theme-color" content="#131313">
 <meta property="og:title" content="[[MassVision: the scale that sees what you weigh||MassVision: ميزان يرى ما تزنه]]">
 <meta property="og:description" content="[[It recognises fruit and vegetables, weighs them and shows the price in about a second.||يتعرّف على الخضار والفواكه ويزنها ويعرض سعرها خلال ثانية تقريبًا.]]">
 <meta property="og:image" content="https://abdullatif-kh.github.io/massvision/app/assets/cover.jpg">
@@ -18,24 +18,20 @@
 <script src="{root}js/site.js"></script>
 </head>
 <body>
+{header}
 <div class="opening">
-  <header class="top wide">
-    <a class="logo" href="./"><img src="{root}app/assets/wordmark.svg" alt="MassVision"></a>
-    <nav aria-label="[[Sections||أقسام الصفحة]]"><a href="#how">[[How it works||كيف يعمل]]</a><a href="#features">[[Features||المزايا]]</a><a href="#inside">[[Inside||من الداخل]]</a></nav>
-    <a class="lang" href="[[ar/||../]]" lang="[[ar||en]]" data-lang="[[ar||en]]">[[العربية||English]]</a>
-  </header>
   <div class="hero wide">
     <div class="words">
       <h1>[[The scale that sees what you weigh||ميزان يرى ما تزنه]]</h1>
       <p>[[It knows the item, weighs it and shows the price, in about a second.||يعرف الصنف، ويزنه، ويعرض سعره خلال ثانية تقريبًا.]]</p>
-      <a class="btn" href="try/">[[Try the scale||جرّب الميزان]]</a>
+      <a class="btn light" href="{base}try/">[[Try the scale||جرّب الميزان]]</a>
     </div>
-    <img class="device" src="{root}img/device-top.webp" width="1108" height="1400" alt="[[The scale from above: three tomatoes in the bowl, the camera over them, the price on the small screen||الميزان من الأعلى: ثلاث حبات طماطم في الوعاء، والكاميرا فوقها، والسعر على الشاشة الصغيرة]]">
+    <div class="stage"><img class="device" src="{root}img/device-top.webp" width="1108" height="1400" alt="[[The scale from above: three tomatoes in the bowl, the camera over them, the price on the small screen||الميزان من الأعلى: ثلاث حبات طماطم في الوعاء، والكاميرا فوقها، والسعر على الشاشة الصغيرة]]"></div>
   </div>
 </div>
 
 <main>
-<section class="why wide">
+<section class="white"><div class="why wide">
   <div class="words">
     <h2>[[No list to search||بلا قائمة ولا بحث]]</h2>
     <p>[[Put the item down. The scale does the rest.||ضع الصنف، والباقي على الميزان.]]</p>
@@ -47,7 +43,7 @@
     <h3>MassVision</h3>
     <ol class="ours"><li>[[Put it down||ضع الصنف]]</li><li>[[Read the price||اقرأ السعر]]</li></ol>
   </div>
-</section>
+</div></section>
 
 <section class="second" id="how">
   <div class="wide">
@@ -61,14 +57,14 @@
   </div>
 </section>
 
-<section class="pair wide" id="features">
+<section class="doubt" id="features"><div class="pair wide">
   <div class="pics unsure"><img class="seen" src="{root}app/demo/photos/mouse.jpg" width="320" height="240" loading="lazy" alt="[[A computer mouse in the bowl||فأرة كمبيوتر في الوعاء]]"><img class="screen" src="{root}img/screen-unsure.png" width="128" height="160" loading="lazy" alt="[[The scale's screen: Not sure||شاشة الميزان: غير متأكد]]"></div>
   <div class="words">
     <h2>[[When in doubt, it asks||إذا شكّ سألك]]</h2>
     <p>[[It never sells on a guess.||لا يبيع بالتخمين أبدًا.]]</p>
     <p class="proof"><b>166 [[of||من]] 167</b> <a href="https://github.com/Abdullatif-kh/massvision/blob/main/docs/model.md">[[new photos recognised correctly||صورة جديدة عرفها بشكل صحيح]]</a></p>
   </div>
-</section>
+</div></section>
 
 <section class="offline">
   <div class="wide pair flip">
@@ -80,14 +76,26 @@
   </div>
 </section>
 
-<section class="shop wide">
+<section class="pages" id="pages">
+  <div class="wide">
+    <h2>[[Run the whole shop||أدِر متجرك كله]]</h2>
+    <ul>
+      <li class="big"><a href="{root}app/#station"><picture><source media="(max-width: 860px)" srcset="{root}img/page-station-phone-{lang}.webp" width="780" height="1000"><img src="{root}img/page-station-{lang}.webp" width="1366" height="854" loading="lazy" alt=""></picture><b>[[Station||المحطة]]</b><span>[[Weigh, sell, print the receipt||تزن وتبيع وتطبع الفاتورة]]</span></a></li>
+      <li><a href="{root}app/#sales"><picture><source media="(max-width: 860px)" srcset="{root}img/page-sales-phone-{lang}.webp" width="780" height="1000"><img src="{root}img/page-sales-{lang}.webp" width="1366" height="660" loading="lazy" alt=""></picture><b>[[Sales||المبيعات]]</b><span>[[Reports and advice||تقارير ونصائح]]</span></a></li>
+      <li><a href="{root}app/#products"><picture><source media="(max-width: 860px)" srcset="{root}img/page-products-phone-{lang}.webp" width="780" height="1000"><img src="{root}img/page-products-{lang}.webp" width="1366" height="660" loading="lazy" alt=""></picture><b>[[Products||المنتجات]]</b><span>[[Prices and stock||الأسعار والكميات]]</span></a></li>
+      <li><a href="{root}app/#shop"><picture><source media="(max-width: 860px)" srcset="{root}img/page-shop-phone-{lang}.webp" width="780" height="1000"><img src="{root}img/page-shop-{lang}.webp" width="1366" height="660" loading="lazy" alt=""></picture><b>[[Shop||المتجر]]</b><span>[[Staff, receipts, backup||الموظفون والفواتير والنسخ]]</span></a></li>
+      <li><a href="{root}app/#developer"><picture><source media="(max-width: 860px)" srcset="{root}img/page-developer-phone-{lang}.webp" width="780" height="1000"><img src="{root}img/page-developer-{lang}.webp" width="1366" height="660" loading="lazy" alt=""></picture><b>[[Developer||المطوّر]]</b><span>[[Boards, camera, updates||البوردات والكاميرا والتحديثات]]</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="white"><div class="shop wide">
   <div class="words">
-    <h2>[[Your shop, on your phone||متجرك في جوالك]]</h2>
+    <h2>[[On your phone too||وفي جوالك أيضًا]]</h2>
     <p>[[Sales, prices and receipts, from anywhere.||مبيعاتك وأسعارك وفواتيرك من أي مكان.]]</p>
-    <a class="btn line" href="{root}app/">[[Look around the app||تصفّح التطبيق]]</a>
   </div>
   <div class="phones"><img src="{root}img/phone-receipt-{lang}.webp" width="390" height="844" loading="lazy" alt="[[A tax receipt in the app||فاتورة ضريبية في التطبيق]]"><img src="{root}img/phone-products-{lang}.webp" width="390" height="844" loading="lazy" alt="[[Products and prices in the app||المنتجات والأسعار في التطبيق]]"></div>
-</section>
+</div></section>
 
 <section class="advice">
   <div class="wide">
@@ -99,11 +107,11 @@
   </div>
 </section>
 
-<section class="more wide">
+<section class="white"><div class="more wide">
   <div><h2>[[Works with your sales program||يعمل مع برنامج مبيعاتك]]</h2><p>[[By barcode, Excel or API.||بالباركود أو Excel أو API.]]</p></div>
   <div><h2>[[Learns new items||يتعلّم أصنافًا جديدة]]</h2><p>[[With 40 photos of each.||بأربعين صورة لكل صنف.]]</p></div>
   <div><h2>[[Your data stays yours||بياناتك تبقى عندك]]</h2><p>[[On your own server.||على خادمك أنت.]]</p></div>
-</section>
+</div></section>
 
 <section class="inside" id="inside">
   <div class="wide">
@@ -120,16 +128,16 @@
   <div class="wide">
     <h2>[[Choose one and try it||اختر صنفًا وجرّب]]</h2>
     <ul>
-      <li><a href="try/?item=tomatoes"><img src="{root}app/demo/photos/tomatoes.jpg" width="320" height="240" loading="lazy" alt="">[[Tomatoes||طماطم]]</a></li>
-      <li><a href="try/?item=bananas"><img src="{root}app/demo/photos/bananas.jpg" width="320" height="240" loading="lazy" alt="">[[Bananas||موز]]</a></li>
-      <li><a href="try/?item=oranges"><img src="{root}app/demo/photos/oranges.jpg" width="320" height="240" loading="lazy" alt="">[[Oranges||برتقال]]</a></li>
-      <li><a href="try/?item=cucumbers"><img src="{root}app/demo/photos/cucumbers.jpg" width="320" height="240" loading="lazy" alt="">[[Cucumbers||خيار]]</a></li>
-      <li><a href="try/?item=phone"><img src="{root}app/demo/photos/phone.jpg" width="320" height="240" loading="lazy" alt="">[[A phone||جوال]]</a></li>
+      <li><a href="{base}try/?item=tomatoes"><img src="{root}app/demo/photos/tomatoes.jpg" width="320" height="240" loading="lazy" alt="">[[Tomatoes||طماطم]]</a></li>
+      <li><a href="{base}try/?item=bananas"><img src="{root}app/demo/photos/bananas.jpg" width="320" height="240" loading="lazy" alt="">[[Bananas||موز]]</a></li>
+      <li><a href="{base}try/?item=oranges"><img src="{root}app/demo/photos/oranges.jpg" width="320" height="240" loading="lazy" alt="">[[Oranges||برتقال]]</a></li>
+      <li><a href="{base}try/?item=cucumbers"><img src="{root}app/demo/photos/cucumbers.jpg" width="320" height="240" loading="lazy" alt="">[[Cucumbers||خيار]]</a></li>
+      <li><a href="{base}try/?item=phone"><img src="{root}app/demo/photos/phone.jpg" width="320" height="240" loading="lazy" alt="">[[A phone||جوال]]</a></li>
     </ul>
   </div>
 </section>
 </main>
 
-<footer><div class="wide"><img src="{root}app/assets/wordmark.svg" alt="MassVision"><p>[[Open source, MIT licence||مفتوح المصدر برخصة MIT]]</p><nav aria-label="[[Links||روابط]]"><a href="try/">[[Try the scale||جرّب الميزان]]</a><a href="{root}app/">[[The app||التطبيق]]</a><a href="https://github.com/Abdullatif-kh/massvision">GitHub</a></nav></div></footer>
+<footer><div class="wide"><img src="{root}app/assets/wordmark.svg" alt="MassVision"><p>[[Open source, MIT licence||مفتوح المصدر برخصة MIT]]</p><nav aria-label="[[Links||روابط]]"><a href="{base}try/">[[Try the scale||جرّب الميزان]]</a><a href="https://github.com/Abdullatif-kh/massvision#build-one-step-by-step">[[Build one||ابنِ ميزانك]]</a><a href="https://github.com/Abdullatif-kh/massvision">GitHub</a></nav></div></footer>
 </body>
 </html>
