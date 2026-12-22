@@ -22,6 +22,8 @@ sdkconfig.old
 # Training output
 /model/out/
 /model/backups/
+massvision-photos*.zip
+*.mvmodel
 
 # Tools and assistants
 node_modules/

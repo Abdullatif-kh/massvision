@@ -36,7 +36,7 @@ def dim(im, k, noise):
 
 def evaluate(path, val, cx, cy, sz):
     run = runner(path); L = T.LABELS; oi = L.index("other"); n = len(val)
-    S = run.size; P = [run(T.view(im, cx, cy, sz, S)) for im, _, _ in val]; y = np.array([li for _, li, _ in val])
+    S = run.size; P = [run(T.view(im, cx, cy, sz, S)) for im, *_ in val]; y = np.array([li for _, li, *_ in val])
     pred = np.array([int(p.argmax()) for p in P]); conf = np.array([float(p.max()) for p in P])
     r = {"photos": n, "accuracy": float((pred == y).mean()), "mean_confidence": float(conf.mean())}
     r["per_item_recall"] = {L[i]: round(float((pred[y == i] == i).mean()), 3) for i in range(len(L)) if (y == i).any()}
@@ -47,11 +47,11 @@ def evaluate(path, val, cx, cy, sz):
     r["not_fruit_accepted_as_fruit"] = float(((pred != oi) & (conf >= .7))[~fruit].mean()) if (~fruit).any() else None
     r["confidence_when_right"] = float(conf[pred == y].mean()); r["confidence_when_wrong"] = float(conf[pred != y].mean()) if (pred != y).any() else None
     ok = 0                                                                  # orientation test: the same photos turned 90 degrees (an item lying the other way)
-    for (im, li, _) in val: ok += int(run(np.rot90(T.view(im, cx, cy, sz, S)).copy()).argmax() == li)
+    for (im, li, *_) in val: ok += int(run(np.rot90(T.view(im, cx, cy, sz, S)).copy()).argmax() == li)
     r["turned_90_deg"] = ok / n
     for name, k, noise in (("light_x0.5", .5, 6), ("light_x0.35", .35, 8), ("light_x1.5", 1.5, 0)):
         ok = 0
-        for (im, li, _) in val: ok += int(run(T.view(dim(im, k, noise), cx, cy, sz, S)).argmax() == li)
+        for (im, li, *_) in val: ok += int(run(T.view(dim(im, k, noise), cx, cy, sz, S)).argmax() == li)
         r[name] = ok / n
     cm = np.zeros((len(L), len(L)), int)
     for yi, pi in zip(y, pred): cm[yi, pi] += 1
@@ -61,7 +61,7 @@ def evaluate(path, val, cx, cy, sz):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("models", nargs="+"); ap.add_argument("--out", default=""); ap.add_argument("--subset", default="", help="only held-out photos whose file name starts with this (c_ = pictures taken live on the scale)")
-    a = ap.parse_args(); cx, cy, sz = T.read_roi(); val = T.split(T.load_originals())[1]
+    a = ap.parse_args(); cx, cy, sz = T.ROI; val = T.split(T.load_originals())[1]
     if a.subset: val = [v for v in val if v[2].startswith(a.subset)]
     print("picture area", (cx, cy, sz), "| held-out photos:", len(val))
     res = {}

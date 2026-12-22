@@ -17,7 +17,6 @@ LABELS = rep["labels"]; digest = hashlib.sha256(tfl).hexdigest()
 import tensorflow as tf
 it = tf.lite.Interpreter(model_content=tfl); it.allocate_tensors(); ind, outd = it.get_input_details()[0], it.get_output_details()[0]
 S = int(ind["shape"][1]); (s_in, z_in), (s_out, z_out) = ind["quantization"], outd["quantization"]
-assert LABELS == ["banana", "apple", "orange", "tomato", "cucumber", "other"], LABELS
 stamp = HERE / "backups" / time.strftime("%Y%m%d_%H%M%S"); stamp.mkdir(parents=True, exist_ok=True)
 for f in ("model.tflite", "model_manifest.json", "model_manifest.h", "classes.h"):
     if (FW_CAM / f).exists(): shutil.copy2(FW_CAM / f, stamp / f)

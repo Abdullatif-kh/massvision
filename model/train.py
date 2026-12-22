@@ -1,27 +1,30 @@
-"""Train a small model on the owner's OWN photos (banana, apple, orange, tomato, cucumber + "other") and export it for the ESP32-S3.
+"""Train the model on photos from the scale's own camera, and teach it new items.
 
 Why: the general 36-class model never ranked a banana in its top 3 on this camera (cluttered mat, small item). Photos taken by this
 camera, on this platform, in this light are what makes recognition reliable.
 
-The photos are in dataset/train/<item>/. To add your own: Developer > Model in the app, download the ZIP and unpack it there. Then, with TensorFlow installed:
+A new item: take its photos in the app (Developer > Model), download the ZIP and, with TensorFlow installed:
 
-    python model/train.py            # trains, reports accuracy, writes model/out/  (touches nothing else)
-    python model/train.py --install  # also installs the new model into the camera + scale firmware sources (old files are backed up)
+    python model/train.py --photos massvision-photos.zip      # our photos + yours -> model/out/massvision.mvmodel
+
+Load that file in the app (Developer > Model) and send it to the scale. No firmware has to be built. Without --photos the model that comes
+with MassVision is trained again from dataset/train/<item>/; --install then also puts it into the firmware sources.
 
 Everything the camera does at run time is mirrored here: same picture area (ROI) from the app, same 180-degree rotation, same
 nearest-neighbour sampling, the model input is raw 0..255 pixels (the model rescales inside) and its output is raw logits.
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, os, shutil, sqlite3, sys, time
+import argparse, csv, hashlib, io, json, os, shutil, sys, time, zipfile
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
+from model_file import check_names, pack
+
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent
-DATA = Path(os.environ.get("MASSVISION_DATA_DIR", APP / "data"))
 LABELS = ["banana", "apple", "orange", "tomato", "cucumber", "other"]
 PHOTOS = Path(os.environ.get("MASSVISION_PHOTOS", APP / "dataset" / "train"))      # one folder per item
 CAMERA = "qvga"      # the camera now takes 320x240 pictures: older 640x480 photos are shrunk to that first so training sees what the camera sees
@@ -29,17 +32,7 @@ FW_CAM = APP / "firmware" / "camera" / "main"
 FW_SCALE = APP / "firmware" / "massvision_scale"
 
 
-def read_roi():
-    try:
-        con = sqlite3.connect(DATA / "massvision.sqlite3", timeout=8)
-        row = con.execute("SELECT value FROM settings WHERE key='roi'").fetchone()
-        con.close()
-        if row:
-            cx, cy, sz = (int(v) for v in row[0].split(","))
-            return cx, cy, sz
-    except Exception:
-        pass
-    return 320, 240, 480
+ROI = 320, 240, 480                    # the picture area our own photos were taken with: centre x, centre y, size
 
 
 def view(im: Image.Image, cx, cy, sz, size, rng=None):
@@ -70,17 +63,38 @@ def view(im: Image.Image, cx, cy, sz, size, rng=None):
     return out
 
 
+def as_camera(im: Image.Image) -> Image.Image:
+    im = im.convert("RGB")
+    if CAMERA == "qvga" and im.size[0] > 400:
+        im = im.resize((320, 240), Image.BOX)                       # what the QVGA sensor mode gives
+    if im.size != (640, 480):
+        im = im.resize((640, 480), Image.NEAREST if im.size[0] <= 400 else Image.BICUBIC)   # firmware samples nearest-neighbour from the small picture
+    return im
+
+
 def load_originals():
-    items = []
-    for li, lab in enumerate(LABELS):
-        for f in sorted((PHOTOS / lab).glob("*.jpg")):
-            im = Image.open(f).convert("RGB")
-            if CAMERA == "qvga" and im.size[0] > 400:
-                im = im.resize((320, 240), Image.BOX)                       # what the QVGA sensor mode gives (see pipeline_speed_test.py)
-            if im.size != (640, 480):
-                im = im.resize((640, 480), Image.NEAREST if im.size[0] <= 400 else Image.BICUBIC)   # firmware samples nearest-neighbour from the small picture
-            items.append((im, li, f.name))
-    return items
+    return [(as_camera(Image.open(f)), li, f.name, ROI) for li, lab in enumerate(LABELS) for f in sorted((PHOTOS / lab).glob("*.jpg"))]
+
+
+def load_own(path):
+    """The photos from the app: (label, situation, picture, picture area). Only the ones taken for teaching, whose names are certain."""
+    found = []
+    with zipfile.ZipFile(path) as z:
+        for row in csv.DictReader(io.StringIO(z.read("labels.csv").decode("utf-8"))):
+            if row["checked"] == "yes":
+                area = tuple(int(v) for v in row["area"].split()) if row.get("area") else ROI
+                found.append((row["label"], row["situation"] or "free", as_camera(Image.open(io.BytesIO(z.read(row["file"])))), area))
+    return found
+
+
+def split_own(items):
+    """Every 5th photo of each situation is held out, so the score covers the bag, the low light and everything else."""
+    train, val, seen = [], [], {}
+    for it in items:
+        key = it[1], it[2].split("_")[1]
+        seen[key] = seen.get(key, 0) + 1
+        (val if seen[key] % 5 == 0 else train).append(it)
+    return train, val
 
 
 def split(items):
@@ -111,6 +125,7 @@ def main():
     ap.add_argument("--smooth", type=float, default=0.05, help="label smoothing: stops the model from saying 100% for everything (honest confidence)")
     ap.add_argument("--hard-factor", type=float, default=2.0, help="photos taken live on the scale (names starting with c_) get this many times more augmented copies: they are the real-life cases the model must get right")
     ap.add_argument("--boost", default="cucumber:1.6", help="more augmented copies for weak items, e.g. cucumber:1.6,banana:1.2")
+    ap.add_argument("--photos", help="the ZIP from the app (Developer > Model)")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--min-photos", type=int, default=8)
     ap.add_argument("--out-dir", default=str(HERE / "out"))
@@ -127,22 +142,34 @@ def main():
     import tensorflow as tf
     tf.keras.utils.set_random_seed(7)
     rng = np.random.default_rng(7)
-    cx, cy, sz = read_roi()
+    own = load_own(args.photos) if args.photos else []
+    if args.photos and not own:
+        sys.exit("There are no photos in this ZIP that were taken with \"Take the photo\". See Developer > Model in the app.")
+    if args.install and own:
+        sys.exit("--install is for the model that comes with MassVision. Load model/out/massvision.mvmodel in the app instead.")
+    new = sorted({label for label, *_ in own} - set(LABELS))
+    LABELS = [l for l in LABELS if l != "other"] + new + ["other"]
+    check_names(LABELS)
     items = load_originals()
-    counts = {lab: sum(1 for _, li, _ in items if li == i) for i, lab in enumerate(LABELS)}
-    print("picture area (cx,cy,size):", cx, cy, sz, "| photos:", counts)
+    own = [(im, LABELS.index(label), f"own_{situation}_{i}", area) for i, (label, situation, im, area) in enumerate(own)]
+    counts = {lab: sum(1 for it in items + own if it[1] == i) for i, lab in enumerate(LABELS)}
+    print("photos:", counts, "| new:", ", ".join(new) or "nothing")
     low = [l for l, n in counts.items() if n < args.min_photos]
     if low:
         sys.exit(f"Need at least {args.min_photos} photos for: {', '.join(low)} (aim for 30 each). Take more under Developer > Model in the app.")
     S = args.size
     train, val = split(items)
-    xv = np.stack([view(im, cx, cy, sz, S) for im, _, _ in val]); yv = np.array([li for _, li, _ in val])
+    more, held = split_own(own)
+    train += more; val += held
+    xv = np.stack([view(im, *area, S) for im, _, _, area in val]); yv = np.array([it[1] for it in val])
+    usual = max(1, sum(n for l, n in counts.items() if l not in new) / max(1, len(LABELS) - len(new)))
     boost = {k: float(v) for k, v in (b.split(":") for b in args.boost.split(",") if ":" in b)}
     xs, ys = [], []
-    for im, li, name in train:
-        xs.append(view(im, cx, cy, sz, S)); ys.append(li)
-        for _ in range(int(args.aug * (args.hard_factor if name.startswith("c_") else 1) * boost.get(LABELS[li], 1.0))):
-            xs.append(view(im, cx, cy, sz, S, rng)); ys.append(li)
+    for im, li, name, area in train:
+        fewer = min(3.0, usual / counts[LABELS[li]]) if LABELS[li] in new else 1.0            # a new item has fewer photos than ours: more copies of each
+        xs.append(view(im, *area, S)); ys.append(li)
+        for _ in range(int(args.aug * (args.hard_factor if name.startswith("c_") else 1) * boost.get(LABELS[li], 1.0) * fewer)):
+            xs.append(view(im, *area, S, rng)); ys.append(li)
     xt = np.stack(xs); yt = np.array(ys)
     print(f"training views: {len(xt)} from {len(train)} photos | validation: {len(xv)} untouched photos")
     base = tf.keras.applications.MobileNetV2(input_shape=(S, S, 3), alpha=.35, include_top=False, weights="imagenet", pooling="avg")
@@ -202,7 +229,7 @@ def main():
         return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     dark = {}
     for name, k, noise in (("light x0.5", .5, 6), ("light x0.35", .35, 8), ("light x1.5", 1.5, 0)):
-        dark[name] = int8_accuracy([view(dim_photo(im, k, noise), cx, cy, sz, S) for im, _, _ in val], yv)
+        dark[name] = int8_accuracy([view(dim_photo(im, k, noise), *area, S) for im, _, _, area in val], yv)
         print(f"int8 accuracy on the held-out photos at {name}: {dark[name]*100:.1f}%")
     ok = 0; confs = []; wrong = []
     for xi, yi in zip(xv, yv):
@@ -220,12 +247,15 @@ def main():
     out_dir = Path(args.out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "model.tflite").write_bytes(tfl)
     digest = hashlib.sha256(tfl).hexdigest()
-    report = {"trained": time.strftime("%Y-%m-%d %H:%M:%S"), "labels": LABELS, "photos": counts, "roi": [cx, cy, sz], "size": S,
+    report = {"trained": time.strftime("%Y-%m-%d %H:%M:%S"), "labels": LABELS, "photos": counts, "size": S,
               "keras_val_accuracy": acc, "int8_val_accuracy": tacc, "int8_lighting_robustness": dark, "camera": CAMERA, "confusion": cm.tolist(), "model_sha256": digest, "bytes": len(tfl), "mistakes": wrong}
     (out_dir / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print("saved model.tflite in model/out, sha256", digest)
+    (out_dir / "massvision.mvmodel").write_bytes(pack(tfl, LABELS, S, tacc))
+    for i in [LABELS.index(l) for l in new]:
+        mine = [int(p == t) for p, t in zip(pred, yv) if t == i]
+        print(f"{LABELS[i]}: {sum(mine)} of {len(mine)} photos it had not seen were right" if mine else f"{LABELS[i]}: too few photos to measure (5 per situation are needed)")
+    print(f"\nDone: {out_dir / 'massvision.mvmodel'}\nLoad it in the app: Developer > Model, step 4.")
     if not args.install:
-        print("Not installed. Re-run with --install to put it into the firmware sources.")
         return
     stamp = HERE / "backups" / time.strftime("%Y%m%d_%H%M%S"); stamp.mkdir(parents=True, exist_ok=True)       # whatever is installed now is kept before it is replaced
     for f in ("model.tflite", "model_manifest.json", "model_manifest.h", "classes.h"):
