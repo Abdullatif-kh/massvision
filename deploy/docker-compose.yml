@@ -1,9 +1,10 @@
-# Cloud server with Postgres.   cp .env.example .env, edit it, then:
+# Cloud server with Postgres. In this folder:   cp .env.example .env, edit it, then:
 #   docker compose up -d                    the app on port 8000
 #   docker compose --profile https up -d    the same behind HTTPS on your own domain (ports 80 and 443)
+name: massvision
 services:
   app:
-    build: .
+    build: { context: .., dockerfile: deploy/Dockerfile }
     restart: unless-stopped
     ports: ["127.0.0.1:8000:8000"]
     environment:

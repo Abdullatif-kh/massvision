@@ -1,8 +1,9 @@
 # The optional gateway in the shop: the same server, with SQLite, passing its sales on to the cloud.
 #   docker compose -f docker-compose.gateway.yml up -d
+name: massvision-gateway
 services:
   gateway:
-    build: .
+    build: { context: .., dockerfile: deploy/Dockerfile }
     restart: unless-stopped
     ports: ["8000:8000"]          # the scales reach it at http://<address of this computer>:8000
     environment:
