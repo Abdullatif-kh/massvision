@@ -297,7 +297,7 @@ model/      Training, comparison and results
 dataset/    The photos
 docs/       Architecture, hardware, installation, model
 deploy/     Optional: Docker files for a public server or a gateway
-tools/      Sets and checks the version number
+tools/      Version number, and exports of the model and screen for the web app
 ```
 
 ## Team

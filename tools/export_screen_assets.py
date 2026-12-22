@@ -1,7 +1,7 @@
 """Turns the pictures in the scale firmware (icons.h) and its text font into files the browser can draw with (web/assets/tft.png and tft.json).
 The page then shows exactly what the 128 x 160 screen on the scale shows.
 
-    python scripts/export_screen_assets.py path/to/Adafruit_GFX_Library/glcdfont.c
+    python tools/export_screen_assets.py path/to/Adafruit_GFX_Library/glcdfont.c
 """
 import json
 import re

@@ -4,7 +4,7 @@ Nothing is retrained or re-quantised: the int8 weights, int32 biases and quantis
 browser computes with exactly the numbers that are flashed on the ESP32-S3.
 
     pip install -r backend/requirements-laptop-model.txt
-    python scripts/export_web_model.py
+    python tools/export_web_model.py
 """
 import hashlib
 import json
