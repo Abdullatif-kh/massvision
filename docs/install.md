@@ -12,7 +12,7 @@ You need Chrome or Edge on a computer and a USB **data** cable (many cables only
 2. Plug in the **scale board** (ESP32-WROOM-32), press Install next to it, and choose the board in the list Chrome opens.
 3. Wait for "Done", about a minute. Do the same with the **camera board** (ESP32-S3). It has two USB ports: use the one marked UART or COM.
 
-The page checks which chip it is talking to, so the wrong firmware is never written. Calibration and pairing survive an update.
+The page checks which chip it is talking to, so the wrong firmware is never written. Calibration and pairing are kept.
 
 ![The install page](images/app-install.webp)
 
@@ -28,7 +28,7 @@ The page checks which chip it is talking to, so the wrong firmware is never writ
 pip install esptool
 cd web/firmware
 esptool --chip esp32   write-flash 0x1000 scale-bootloader.bin 0x8000 scale-partitions.bin 0xe000 scale-boot.bin 0x10000 scale-app.bin
-esptool --chip esp32s3 write-flash 0x0 camera-bootloader.bin 0x8000 camera-partitions.bin 0x10000 camera-app.bin
+esptool --chip esp32s3 write-flash 0x0 camera-bootloader.bin 0x8000 camera-partitions.bin 0x10000 camera-app.bin 0x810000 camera-start.bin
 ```
 
 ### From source
@@ -53,7 +53,27 @@ Pairing needs a server (next section). In **Developer > Install**, enter a name,
 
 Then, in **Developer > Weight**: empty the platform and set zero, put something of known weight on it (a sealed 1 kg bag of rice will do) and calibrate.
 
-## 3. Run a server
+## 3. Updates and backups
+
+### Update the scale over Wi-Fi
+
+The cable is needed once. From version 2.2.0 on, updates come through the air: update the server (`git pull`, then start it again), open **Developer > Updates** and press **Update this scale**. It takes one to three minutes per scale, which cannot sell during that time. The page shows when it is done.
+
+An interrupted update does no harm. Each board has two places for its firmware. The new one is written next to the running one, compared with its SHA-256 and only then started. If it cannot reach the server, the board returns to the old one by itself. The camera board gets the Wi-Fi password from the scale board over the encrypted radio link, so link the two boards first.
+
+![The Updates tab](images/app-updates.webp)
+
+Scales from before 2.2.0 say "Needs the cable once": install both boards as described above. The camera's memory is divided in a new way, and that cannot be changed through the air.
+
+### Backup and restore
+
+**Shop > Backup > Download backup** gives you one file with products, sales, receipts, staff, scales, connections and your own model. The photos you took for teaching are added if you tick the box. The file holds everything about your shop, so keep it private.
+
+To move to another computer, start the server there, create an account and choose **Restore**. The page first shows what is in the file and what it replaces. The scales go on working without new pairing, as long as the server keeps its address.
+
+The server also makes a copy by itself every day and keeps the last seven. They help after a mistake. Against a broken disk only a file somewhere else helps.
+
+## 4. Run a server
 
 ### On a laptop
 

@@ -69,12 +69,60 @@ It gives 137 of 138, and nothing sold wrongly. The one miss is a cucumber that g
 
 The model was only 18% of the first version's time. Taking a smaller picture gave more than a faster network could, and a 96 × 96 network that was faster made 20 wrong sales in 55 photos, so it was dropped. The scale hides the cold start by waking the camera as soon as the weight moves.
 
-## Train your own
+## Teach it a new fruit
+
+The camera can learn anything you sell. You take 40 photos on your own scale, a training run turns them into a new model, and one button sends it to the scale. No programming, and no firmware to build. The app leads you through it in **Developer > Model**.
+
+![The app says what to photograph](images/app-teach.webp)
+
+### 1. Choose the item
+
+Pick one of your products, or add a new one first.
+
+### 2. Take the photos
+
+A model only recognises what it has seen. If every photo shows a mango in the middle on a sunny morning, a mango at the edge in the evening is a stranger. That is why the app asks for five photos in each of eight situations:
+
+| Situation | What you do | Why |
+|---|---|---|
+| **On its own** | One piece in the middle. Take it off and put it down again after every photo | The normal case |
+| **Turned** | The other side, stem up, stem down | An apple looks different from below. Our cucumbers were unknown when they lay the other way |
+| **Near the edge** | Left, right, front, back | Customers do not aim |
+| **Two or three together** | A few pieces, arranged differently every time | People rarely buy one |
+| **In a bag** | The thin bag your customers use: smooth, crumpled, tied | It shines and hides the colour |
+| **In low light** | Switch a lamp off or shade the platform with cardboard | Evening |
+| **In bright light** | Every lamp on, or sunlight | Noon at the window |
+| **Other pieces** | Small, big, riper, greener: each photo a different one | No two fruits are alike |
+
+The app looks at every photo at once and says when one is too dark, too bright or blurred, so you can take it again.
+
+Then do the same for **Not fruit**, with four short situations: the empty platform, an empty bag, things that are not for sale, and goods you prefer to choose by hand. This is what keeps the scale from selling an empty bag.
+
+Use the scale itself. Photos from a phone or the internet helped us very little, because they do not look like the pictures this camera takes.
+
+### 3. Train
+
+Press **Download my photos**, then choose one:
+
+- **In the browser, for free.** [Open the training page](https://colab.research.google.com/github/Abdullatif-kh/massvision/blob/main/model/train.ipynb), choose *Runtime > Run all* and give it the ZIP. It runs on Google's computers, takes about 20 minutes and needs a Google account.
+- **On your own computer.** Your photos do not leave it:
 
 ```bash
 pip install tensorflow pillow numpy
-python model/train.py              # writes model/out/, touches nothing else
-python model/train.py --install    # puts the new model into both firmwares
+python model/train.py --photos massvision-photos.zip
 ```
 
-To add products, collect photos with the scale itself (**Developer > Model**), at least 30 for each, in different light and positions. Photos from another camera helped very little. The published set is smaller than the 894 photos the installed model saw, so a new training run will not give exactly the same model.
+Our 751 photos are added by themselves, so the model keeps what it already knows. Every fifth photo of yours is held back from the training and used as an exam. At the end you read how many of them were right. If an item does badly, take more photos in the situations where it failed.
+
+### 4. Load it
+
+The result is one file, `massvision.mvmodel`: the network, the names and a checksum. Choose it in step 4 of the same page and press **Send it to the scale**. The camera board downloads it over Wi-Fi, checks every byte and starts it. **Back to the original** undoes it at any time.
+
+### Train the original again
+
+```bash
+python model/train.py              # writes model/out/, touches nothing else
+python model/train.py --install    # puts the new model into the firmware itself
+```
+
+The published set is smaller than the 894 photos the installed model saw, so a new training run will not give exactly the same model.

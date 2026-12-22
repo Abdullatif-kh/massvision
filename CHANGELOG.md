@@ -6,8 +6,22 @@ New entries go under **Unreleased** until the next release. How to make a releas
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-22
+
 ### Added
+- **Connect your sales program.** An API for prices and products, a signed message for every sale, correction and receipt, and a page that explains three ways, the simplest being the barcode on the label. Guide: [docs/integration.md](docs/integration.md).
+- **Price list file:** download, change in Excel, load again, and see every change before it is saved.
+- **Sales advice:** what to buy, what runs out and when, what sells better or worse, busiest day and hours.
+- **Teach the camera a new fruit:** the app says what to photograph in eight situations and checks each photo. Training runs in the browser or with one command, and the new model goes to the scale without building firmware.
+- **Updates over Wi-Fi** for both boards and the model, checked with SHA-256, with a way back to the old firmware.
+- **Backup and restore** of the whole shop in one file, and an automatic copy every day.
 - Clear conditions for choosing a version number, with examples, and a tool that refuses a wrong one.
+
+### Changed
+- The camera's memory is divided in a new way, to make room for updates and for a model of your own.
+- After an update the browser no longer mixes old and new files of the page.
+
+**Install both boards once more with the cable** (Developer > Install) to get the new firmware. Calibration, pairing and the link between the boards are kept, and from then on updates come over Wi-Fi. A scale that stays on 2.1.0 goes on working with the new server.
 
 ## [2.1.0] - 2026-12-22
 
@@ -30,6 +44,7 @@ To get the new firmware, install it on both boards from Developer > Install, the
 
 First public release: the course project rebuilt as an open-source product. Web app for the shop, server with a REST API over HTTPS, optional gateway, offline sales, installation from the browser, the dataset and an online demo.
 
-[Unreleased]: https://github.com/Abdullatif-kh/massvision/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Abdullatif-kh/massvision/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Abdullatif-kh/massvision/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Abdullatif-kh/massvision/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Abdullatif-kh/massvision/releases/tag/v2.0.0

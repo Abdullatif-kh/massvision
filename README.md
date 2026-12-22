@@ -10,6 +10,25 @@ No hardware needed: the page simulates the ESP32, and the model, the photos and 
 
 **Want one?** [Build one, step by step](#build-one-step-by-step) starts from zero. You do not need to know anything about electronics or IoT.
 
+## What you get
+
+Build it, and this is what stands on your counter:
+
+| | |
+|---|---|
+| **Put it down, read the price** | The scale recognises the item, weighs it and shows name, price and total in about a second. No buttons, no list |
+| **It says "Not sure"** | A doubtful answer is never sold. You choose the item with one tap |
+| **It sells without internet** | Prices are kept on the scale. Sales made offline are delivered when the connection is back |
+| **Everything a counter needs** | Price label with barcode, a basket per customer, cash or card, tax receipt with QR code, a second screen for the customer |
+| **Your shop on your phone** | Live sales, prices, offers, stock warnings and staff accounts, from any network, in English and Arabic |
+| **Works with your sales program** | Every sale appears in your cashier or accounting program, and a price changed there is on all scales at once: by barcode, by price file or through the [API](docs/integration.md) |
+| **Advice from your own sales** | What to buy and how much, what runs out and on which day, what sells better or worse, when your customers come |
+| **Teach it a new fruit** | The app guides you photo by photo: with and without a bag, turned, moved, in low and bright light. Then you train the model on your fruit |
+| **Updates over Wi-Fi** | One button updates both boards and the model. No cable, no opening the box |
+| **Backup and restore** | One file holds the whole shop. A copy is also made every day by itself |
+| **Private by design** | Photos are analysed on the chip, the two boards talk over an encrypted link, and the data stays on your own server |
+| **One scale or many** | Start with one. A gateway in the shop joins several and keeps them going when the internet is down |
+
 ## The problem
 
 In many shops the weight is only half the job. Someone still has to find "tomato" in a long list before the price can be calculated. That is slow, and a wrong pick is a wrong price. Supermarket chains can already buy camera scales. We wanted to know whether a small shop could have one built from two ESP32 boards, a load cell and a cardboard box.
@@ -37,17 +56,24 @@ The box is cardboard on purpose. A printed case would have cost more than the el
 | For the shop | |
 |---|---|
 | **Station** | Live weight and photo, price label, one-tap correction, a basket per customer, cash or card, tax receipt with QR code, a second screen for the customer |
-| **Sales** | Revenue, best sellers and busiest hours for any period, compared with the period before. CSV export, receipts, removing a wrong sale |
-| **Products** | Prices, stock with low-stock warnings, own products. A new price reaches the scale by itself |
-| **Shop** | Shop details for the receipt, staff accounts: a cashier sells, only the owner changes prices |
+| **Sales report** | Revenue, best sellers and busiest hours for any period, compared with the period before. CSV export, receipts, removing a wrong sale |
+| **Sales advice** | A shopping list for the next days, what runs out and when, what rises or falls, the busiest day and hours |
+| **Products** | Prices, stock with low-stock warnings, own products, and a price list file for changing many at once. A new price reaches the scale by itself |
+| **Shop** | Shop details for the receipt, staff accounts (a cashier sells, only the owner changes prices), the link to your sales program, backup and restore |
 
 The button in the header switches the whole app between **English and Arabic**, right-to-left layout included.
 
 ![The station in Arabic](docs/images/app-arabic.webp)
 
-Everything technical sits in a single **Developer** window: board health and temperature, weight signal and calibration, camera area, model results, firmware installation and logs.
+Everything technical sits in a single **Developer** window: board health and temperature, weight signal and calibration, camera area, teaching the model, updates over Wi-Fi, installation and logs.
 
-![The sales page](docs/images/app-sales.webp)
+**Advice, not only charts.** A chart says what happened. A shopkeeper at five in the morning wants to know what to buy. The advice page works that out from the shop's own sales, day of the week included, and says how far off it was last week, so you know how much to trust it.
+
+![Advice: what to buy, what runs out, what sells better](docs/images/app-advice.webp)
+
+**It works with the program you already have.** A shop has a cashier or accounting program and will not type every sale twice. So the price you change there is on every scale with the next item, and every sale arrives there within seconds. If the program is off, the sales wait. There is a way for every shop: a barcode the till can scan, a price file from Excel, or an [API with ready examples](docs/integration.md).
+
+![Three ways to connect a sales program](docs/images/app-connect.webp)
 
 It is a phone app too, with its own layout and not a squeezed desktop page:
 
@@ -76,6 +102,19 @@ It is a phone app too, with its own layout and not a squeezed desktop page:
 The times and weights were measured on the finished scale in November 2026.
 
 A public 36-class model came first and called every banana on our tray a pineapple: it had learned from clean studio pictures. What fixed it was **our own photos from our own camera**, the "other" class, and a strict rule for accepting an answer. The score is optimistic, because the test photos come from the same sessions as the training photos. [How the model works, how it was trained and how it was measured](docs/model.md) says what that number is worth.
+
+### Teach it a new fruit
+
+Your shop sells mangoes? Teach the camera. **Developer > Model** leads you through it, and you need no programming:
+
+1. **Choose the item**, or add a new one.
+2. **Take 40 photos on your scale**, about ten minutes. The app says what to do for each one: on its own, turned, near the edge, several together, **in a bag**, in **low light**, in **bright light**, other pieces. After each photo it tells you whether it is good or too dark, too bright or blurred.
+3. **Train.** Give the photos to a [free training page](https://colab.research.google.com/github/Abdullatif-kh/massvision/blob/main/model/train.ipynb) and press *Run all*, or run one command on your own computer. About 20 minutes.
+4. **Send the new model to the scale** with one button, over Wi-Fi.
+
+![The app says what to photograph next](docs/images/app-teach.webp)
+
+Why so many situations? A model only recognises what it has seen. Our own cucumbers were unknown when they lay the other way, until we showed it that too. [The full guide](docs/model.md#teach-it-a-new-fruit) explains every situation and why it is there.
 
 The dataset is in [`dataset/`](dataset/): 751 training photos and 37 taken later, checked one by one. Photos showing a hand or a parcel label were left out for privacy.
 
@@ -257,6 +296,10 @@ Put a tomato in the bowl. In about a second the scale shows its name, weight and
 
 **You built an IoT device.** It senses, thinks, talks to a server and keeps working when the internet does not. If something is odd, the [hardware guide](docs/hardware.md#if-something-is-odd) lists what went wrong for us and how we fixed it. If you are stuck, [open an issue](https://github.com/Abdullatif-kh/massvision/issues): a question is welcome there.
 
+### Later: keep it up to date
+
+The cable was needed once. When a new version is out, update the server, open **Developer > Updates** and press **Update this scale**. Both boards and the model come over Wi-Fi in one to three minutes. If the power goes off in the middle, the scale simply goes on with the old version. And press **Shop > Download backup** now and then: that one file brings the whole shop back on any computer. [How both work](docs/install.md#3-updates-and-backups)
+
 ### Later: reach it from anywhere
 
 On your laptop the server works inside your own Wi-Fi. To follow sales from anywhere, put it on a rented server. That is what the folder [`deploy/`](deploy/) is for. It contains **Docker** files: Docker packs the server, its database and HTTPS into one bundle that starts with a single command on any machine. **You do not need Docker to build or use the scale.** The [installation guide](docs/install.md#in-the-cloud-with-docker) shows how, and also covers Render and the gateway.
@@ -268,7 +311,7 @@ What we ran into while using it:
 - **Recognition is not instant.** The model alone needs 292 ms. If the camera is cold, the whole answer takes 1.7 s, most of it the sensor starting and finding its exposure. Keeping the camera on would fix that part, but the board already runs at 56 to 67 °C.
 - **The scale reads slowly.** The HX711 module comes set to 10 readings a second, and four steady readings are needed before the weight locks. This is the largest wait in a normal sale.
 - **The ESP32 sets the ceiling.** The network has to be small, sees only 128 × 128 pixels, and names one kind of item at a time.
-- **A small world.** 894 photos, one camera, one bowl, similar light, and only 35 of an apple. Fruit in a closed plastic tray is refused.
+- **A small world.** The model we ship learned from 894 photos: one camera, one bowl, similar light, and only 35 of an apple. Fruit in a closed plastic tray is refused. Your own photos make it fit your shop: [teach it](#teach-it-a-new-fruit).
 - **Someone who opens the box and reads the chip can find the Wi-Fi password.** This is how an ESP32 comes from the factory. Use a guest Wi-Fi, and erase the scale before giving it away. [How, and how to close it completely](docs/architecture.md#security)
 
 ## Recommendations
@@ -278,7 +321,7 @@ What we would do next, or advise you to do:
 - **Take a stronger board if your budget allows.** The ESP32 was the challenge, and it was also the limit. An **ESP32-P4** has a much faster processor with a proper camera connection (it needs a second chip for Wi-Fi). A **Grove Vision AI V2** module has a processor made for neural networks and works next to an ESP32. A **Raspberry Pi 5** with its camera is a full computer, and the easiest to develop for.
 - **Then take a stronger model.** With that room, use a larger input picture and a wider network, or an object detector, which can find several items in one bowl.
 - **Set the HX711 to 80 readings a second.** The chip can do it by changing one pad on the module. It is the cheapest way to a faster sale, though single readings become noisier.
-- **Collect more photos before anything else.** At least 100 of each item, in several shops, lights and bowls. Better photos helped us more than any change to the network. The app collects them for you in **Developer > Model**.
+- **Collect more photos before anything else.** At least 100 of each item, in several shops, lights and bowls. Better photos helped us more than any change to the network. The app guides you in **Developer > Model**.
 - **Give the camera its own light and a rigid arm.** A constant picture makes recognition easier, and a flexible arm moves when someone bumps into it.
 
 ## Versions and contributing
@@ -301,11 +344,11 @@ Versions follow the worldwide standard, [Semantic Versioning](https://semver.org
 backend/    FastAPI server: API, database, accounts, gateway mode, tests
 web/        The web app, the online demo and the ready-built firmware (no build step)
 firmware/   Scale board (Arduino) and camera board (ESP-IDF, TensorFlow Lite Micro)
-model/      Training, comparison and results
+model/      Training (computer or browser), comparison and results
 dataset/    The photos
-docs/       Architecture, hardware, installation, model
+docs/       Architecture, hardware, installation, model, connecting a sales program
 deploy/     Optional: Docker files for a public server or a gateway
-tools/      Version number, and exports of the model and screen for the web app
+tools/      Version number, a test for the sales estimate, exports for the web app
 ```
 
 ## Team

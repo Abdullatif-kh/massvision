@@ -71,9 +71,42 @@ All requests the scale makes, with `Authorization: Bearer <its token>`:
 | `POST /api/device/scale/recognition` | The camera has an answer | Accepted, try again, or refused with the reason |
 | `GET /api/device/products` | Every two minutes | Price list for offline use |
 | `POST /api/device/scale/offline` | The connection is back | Which stored sales have arrived |
+| `GET /api/device/update/{ticket}` | An update was ordered in the app | The file, for the scale board or the camera board |
 | `POST …/shot`, `…/snapshot`, `…/cmd-result` | Test photos and commands from the app | |
 
-Each recognition carries the SHA-256 of the model that made it, and the server refuses any other model. A forgotten board with an old model cannot quietly sell the wrong thing. The rest of the API is documented by the server itself at `/api/docs`.
+Each recognition carries the SHA-256 of the model that made it, and the server refuses any other model. A forgotten board with an unknown model cannot quietly sell the wrong thing. The rest of the API is documented by the server itself at `/api/docs`.
+
+## An update, message by message
+
+```mermaid
+sequenceDiagram
+    participant C as Camera board
+    participant S as Scale board
+    participant V as Server
+    V-->>S: update: kind, size, SHA-256, ticket (in the answer to a report)
+    S->>C: the same, with the Wi-Fi details, encrypted
+    C->>V: GET the file with the ticket
+    C->>C: write it to the free place, compare the SHA-256
+    C->>C: restart with the new one
+    C->>S: I am back, my version is …
+    S->>V: done
+```
+
+The camera board joins the Wi-Fi only for the download. The scale board updates itself the same way, before the camera board. A ticket opens one file for 15 minutes. The new firmware must reach its partner once before it counts as good, otherwise the start program returns to the old one.
+
+A model of your own lies in a separate part of the camera's memory, next to the firmware. A new firmware does not erase it, and a new model needs no new firmware.
+
+## The sales program
+
+The shop's cashier or accounting program can be connected in both directions. [The guide](integration.md) has the details. Three decisions behind it:
+
+- **Every change is told as the latest state of one thing**, with an id that stays the same. A program that stores by id cannot count a sale twice, even after a correction, a repeat or a day offline.
+- **Changes are numbered in the same database transaction as the sale.** If the server stops at any moment, a sale is either stored and waiting to be sent, or not stored at all.
+- **The program may be told or may ask.** Webhooks are faster, but many shop programs sit behind a router and cannot receive anything.
+
+## Advice from sales
+
+The estimate for a day is a weighted average of the past days, in which the same weekday and recent weeks count more. Nothing is learned in advance, so it works from the second week on. The page checks itself: it repeats the estimate for the last seven days with only the data known then, and shows how far off it was. It is computed in the browser from hourly totals ([`forecast.js`](../web/js/forecast.js)).
 
 ## When something fails
 
@@ -83,6 +116,9 @@ Each recognition carries the SHA-256 of the model that made it, and the server r
 | Internet down, with gateway | The shop notices nothing. Changed sales wait in the gateway's `outbox` table |
 | Camera board off | The app says so and the item is chosen by hand |
 | The model is not sure | "Not sure" with the reason (too dark, low match). The seller picks the item |
+| The sales program is off | Sales wait on the server and are sent in order when it answers again |
+| An update is interrupted | The old firmware or model goes on running |
+| The server's disk breaks | Restore a [backup](install.md#backup-and-restore) on another computer |
 | A sale is wrong | The seller corrects the item, the owner can remove the sale. Gateway and cloud follow |
 
 ## The gateway
@@ -104,7 +140,9 @@ It is worth it with two or more scales, or with unreliable internet. With one sc
 - Every scale and gateway has a token of its own, revoked by removing the device. The database holds only hashes of tokens.
 - The firmware sends its token over plain HTTP only to private addresses (a gateway or laptop). Anything public must be HTTPS.
 - A public server asks for a setup code before the first account can be created.
-- Photos are kept only for refused or test shots and when the owner turns collection on.
+- Photos are kept only for refused or test shots, when the owner takes them for teaching, and when the owner turns collection on.
+- A connected sales program has a key of its own that opens products, sales and receipts only. Messages to it are signed. They go to HTTPS addresses, or to plain HTTP inside the own network.
+- An update is downloaded with a ticket, checked with SHA-256 from the scale's own HTTPS connection, and the Wi-Fi password reaches the camera board only over the encrypted link.
 
 - **The radio between the boards is encrypted** with AES-256-GCM once they are linked (**Developer > Install**, step 2). The browser makes a random key and gives it to both boards over the cable. Each message carries a counter, and after a restart the boards prove to each other that they are live, so a recorded message cannot be played again. ESP-NOW has an encryption of its own, but it does not cover the broadcasts the boards use to find each other on a new Wi-Fi channel. The code is one file, [`secure_link.h`](../firmware/massvision_scale/secure_link.h), tested on a computer by [`secure_link_test.cpp`](../firmware/test/secure_link_test.cpp). Boards that were never linked still work and say "not encrypted" in the app.
 - **Certificates are checked completely**: issuer, name and dates. The scale gets the time from the internet and remembers it, so an expired certificate is refused even right after a start.
