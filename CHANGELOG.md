@@ -6,6 +6,18 @@ New entries go under **Unreleased** until the next release. How to make a releas
 
 ## [Unreleased]
 
+### Added
+- **A website for the scale**, in English and Arabic: pictures first, few words, and what it does at a glance.
+- **Try the scale** on a page of its own: choose an item or use your own photo, switch the internet off, and see the receipt print.
+
+### Changed
+- New typeface everywhere, larger text and stronger contrast. Labels and receipts look like thermal prints.
+- The demo is marked with a small "Demo" next to the name instead of a strip across the top, and no longer has its own panel of switches.
+- The demo of the shop app moved to [/app/](https://abdullatif-kh.github.io/massvision/app/). Old links still arrive.
+
+### Fixed
+- The demo could sell an item a moment before its weight had settled, so the label and the basket differed by a few grams.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added

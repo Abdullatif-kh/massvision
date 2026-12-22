@@ -8,7 +8,7 @@ New to this? Follow the [step-by-step guide](../README.md#build-one-step-by-step
 
 You need Chrome or Edge on a computer and a USB **data** cable (many cables only charge).
 
-1. Open **Developer > Install** in [the online demo](https://abdullatif-kh.github.io/massvision/#developer/install) or on your own server.
+1. Open **Developer > Install** in [the online demo](https://abdullatif-kh.github.io/massvision/app/#developer/install) or on your own server.
 2. Plug in the **scale board** (ESP32-WROOM-32), press Install next to it, and choose the board in the list Chrome opens.
 3. Wait for "Done", about a minute. Do the same with the **camera board** (ESP32-S3). It has two USB ports: use the one marked UART or COM.
 

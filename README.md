@@ -2,9 +2,9 @@
 
 **A produce scale that sees what you weigh.** Put a fruit on it and in about a second it knows what it is, weighs it and shows the price. There is no list to search. The neural network runs on the scale itself, on an ESP32-S3, and the owner follows every sale from any network.
 
-### [Try it in your browser](https://abdullatif-kh.github.io/massvision/)
+### [Try it in your browser](https://abdullatif-kh.github.io/massvision/try/)
 
-No hardware needed: the page simulates the ESP32, and the model, the photos and the sales behind it are real.
+No hardware needed. Choose an item, and the real model recognises it from a real photo. More about the scale is on the [website](https://abdullatif-kh.github.io/massvision/).
 
 ![MassVision: the scale that sees what you weigh](docs/images/cover.webp)
 
@@ -210,7 +210,7 @@ It will look like this, and that is normal:
 
 No programming tools needed. The web page writes the finished program to the board.
 
-1. Open **[Developer > Install](https://abdullatif-kh.github.io/massvision/#developer/install)** in Chrome or Edge.
+1. Open **[Developer > Install](https://abdullatif-kh.github.io/massvision/app/#developer/install)** in Chrome or Edge.
 2. Plug the **scale board** into the computer and press **Install** next to "Scale board". Chrome shows a list: choose the entry that appeared when you plugged it in (often "CP210x", "CH340" or "USB Serial").
 3. Wait about a minute for "Done", then unplug it.
 4. Do the same with the **camera board**. It has two USB ports: use the one marked **UART** or **COM**.
@@ -342,7 +342,8 @@ Versions follow the worldwide standard, [Semantic Versioning](https://semver.org
 
 ```text
 backend/    FastAPI server: API, database, accounts, gateway mode, tests
-web/        The web app, the online demo and the ready-built firmware (no build step)
+web/        The web app, its demo and the ready-built firmware (no build step)
+site/       The website and its "Try the scale" page
 firmware/   Scale board (Arduino) and camera board (ESP-IDF, TensorFlow Lite Micro)
 model/      Training (computer or browser), comparison and results
 dataset/    The photos
@@ -361,4 +362,4 @@ tools/      Version number, a test for the sales estimate, exports for the web a
 
 ## License
 
-[MIT](LICENSE). Fruit icons: [Noto Emoji](web/assets/fruit/NOTICE.txt) (Apache 2.0). Typefaces: Archivo and [Cairo](web/assets/fonts/cairo-OFL.txt) (OFL). Browser flashing: [esptool-js](web/vendor/esptool-LICENSE.txt) (Apache 2.0).
+[MIT](LICENSE). Fruit icons: [Noto Emoji](web/assets/fruit/NOTICE.txt) (Apache 2.0). Typefaces: [IBM Plex](web/assets/fonts/plex-OFL.txt) and, on receipts, [Cousine](web/assets/fonts/receipt-OFL.txt) (OFL). Browser flashing: [esptool-js](web/vendor/esptool-LICENSE.txt) (Apache 2.0).

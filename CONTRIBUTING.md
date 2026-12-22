@@ -21,6 +21,8 @@ python -m uvicorn app.main:app --port 8000
 
 `http://localhost:8000` is the app, and `http://localhost:8000/?demo` the simulated scale. The web app is plain JavaScript without a build step: edit a file and reload.
 
+The website is in `site/`. `python tools/build_site.py --serve` puts it together and shows it on `http://localhost:8090`. Each page is written once for both languages, as `[[English||Arabic]]`.
+
 ## Send a change
 
 1. Fork the repository and create a branch: `git switch -c short-name-of-the-change`.
