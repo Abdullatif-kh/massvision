@@ -1,11 +1,13 @@
 // The Developer page: everything about the boards, the camera and the model in one place.
-import { $, $$, el, state, get, send, request, command, toast, button, ofScale, download, ago, when } from "./core.js";
+import { $, $$, el, state, get, send, request, command, toast, button, ofScale, copyText, ago, when } from "./core.js";
 import { lineChart, sparkline } from "./charts.js";
 import { guessRows, labelName } from "./station.js";
 import { makeScreen, screenOf, ready } from "./screen.js";
 import { installPanel } from "./install.js";
+import { teach } from "./teach.js";
+import { updates } from "./updates.js";
 
-const TABS = { boards, weight, camera, model, install: installPanel, logs };
+const TABS = { boards, weight, camera, model, updates, install: installPanel, logs };
 let timer = 0, hw = null, tick = null;
 
 export function openDeveloper(part) {
@@ -109,28 +111,12 @@ function camera() {
 // ================================================================ model
 const TRAINED = { cucumber: 196, banana: 139, orange: 122, tomato: 113, apple: 35, other: 289 };
 function model() {
-  const counts = el("div", { class: "choices" }), info = el("p", { class: "fine" }), toggle = el("input", { type: "checkbox" });
-  let shot = null;
-  function show(p) {
-    toggle.checked = p.collect;
-    info.textContent = `${p.collected} photos collected while selling.`;
-    counts.replaceChildren(...Object.entries(p.labels).map(([label, n]) => button([labelName(label), el("small", {}, n === 1 ? "1 photo" : n + " photos")], async () => {
-      if (!state.scale) throw Error("No scale yet");
-      const d = await command("snap");
-      for (let i = 0; ; i++) { try { shot = await send("POST", "photos", { shot: d.diag_id, label }); break; } catch (e) { if (i > 12) throw e; await new Promise(r => setTimeout(r, 400)); } }
-      show(shot); toast(`Photo saved as ${labelName(label).toLowerCase()}`);
-    }, { wait: "Taking the photo…" })));
-  }
-  get("photos").then(show).catch(e => toast(e.message, true));
-  toggle.onchange = () => send("PUT", "photos/collect", { on: toggle.checked }).then(show).catch(e => toast(e.message, true));
   const most = Math.max(...Object.values(TRAINED)), step = (n, title, text) => el("li", {}, el("b", {}, title), el("span", {}, text));
   return el("div", { class: "stack" }, el("div", { class: "ink" }, el("h2", {}, "From photo to answer, on the chip"), el("ol", { class: "flow" },
       step(1, "Photo", "The OV5640 takes a JPEG when the item has landed."), step(2, "Crop", "The square around the platform becomes 128 × 128 pixels."), step(3, "Model", "MobileNetV2, width 0.35. All weights are 8-bit integers: 649 KB, 292 ms."),
       step(4, "Decide", "Sold at once from 85% with a clear lead. From 70% a second photo must agree."), step(5, "Send", "Only the name and the certainty leave the chip, not the photo."))),
-    el("div", { class: "two" }, card("What it learned from", el("p", {}, "894 photos taken with this camera on this scale. \u201cNot fruit\u201d teaches it to refuse hands, phones and empty bags."), el("div", {}, Object.entries(TRAINED).map(([label, n]) => { const fill = el("i"); fill.style.width = n / most * 100 + "%"; return el("div", { class: "rank plain" }, el("span", {}, labelName(label)), el("b", {}, n), el("span", { class: "bar" }, fill)); })),
-      el("p", { class: "fine" }, "On 167 photos it had never seen, 166 answers were right and none was sold as the wrong item. Only 4 of them were apples, so apples need more photos.")),
-      card("Teach it with your own photos", el("p", {}, "Put an item on the scale and press its name. Turn it and move it between photos."), counts, el("label", { class: "check" }, toggle, "Also keep a photo of every item while selling"), info,
-        el("div", { class: "line" }, button("Download photos and labels", async () => download(await (await request("photos.zip", { raw: true })).blob(), "massvision-photos.zip"), { wait: "Preparing…" })), el("p", { class: "fine" }, "The ZIP is what model/train.py reads. After training, install the new camera firmware."))));
+    teach(), card("What the original model learned from", el("p", {}, "894 photos taken with this camera on this scale. \u201cNot fruit\u201d teaches it to refuse hands, phones and empty bags."), el("div", { class: "learned" }, Object.entries(TRAINED).map(([label, n]) => { const fill = el("i"); fill.style.width = n / most * 100 + "%"; return el("div", { class: "rank plain" }, el("span", {}, labelName(label)), el("b", {}, n), el("span", { class: "bar" }, fill)); })),
+      el("p", { class: "fine" }, "On 167 photos it had never seen, 166 answers were right and none was sold as the wrong item. Only 4 of them were apples, so apples need more photos.")));
 }
 
 // ================================================================ logs
@@ -151,5 +137,5 @@ function logs() {
   const again = () => { last = 0; box.replaceChildren(); clearTimeout(timer); mine(); };
   level.onchange = src.onchange = again;
   mine();
-  return el("div", { class: "stack" }, el("div", { class: "line tools" }, level, src, button("Copy", async () => { await navigator.clipboard.writeText(box.innerText); toast("Copied"); }), button("Clear", async () => { await send("DELETE", "logs"); again(); })), box);
+  return el("div", { class: "stack" }, el("div", { class: "line tools" }, level, src, button("Copy", () => copyText(box.innerText)), button("Clear", async () => { await send("DELETE", "logs"); again(); })), box);
 }

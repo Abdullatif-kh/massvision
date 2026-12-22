@@ -4,19 +4,20 @@ import { refreshStation, openStation } from "./station.js";
 import { openSales } from "./sales.js";
 import { openProducts } from "./products.js";
 import { openShop } from "./shop.js";
+import { openConnect } from "./connect.js";
 import { openDeveloper, closeDeveloper } from "./developer.js";
 
-const PAGES = { station: openStation, sales: openSales, products: openProducts, shop: openShop, developer: openDeveloper };
+const PAGES = { station: openStation, sales: openSales, products: openProducts, shop: openShop, connect: openConnect, developer: openDeveloper };
 
 function showPage() {
   if (!state.user) return;
   let [page, part] = location.hash.slice(1).split("/");
-  if (!(page in PAGES) || (["shop", "developer"].includes(page) && !isOwner())) page = "station";
+  if (!(page in PAGES) || (["shop", "connect", "developer"].includes(page) && !isOwner())) page = "station";
   if (state.page !== page) scrollTo(0, 0);
   if (state.page === "developer" && page !== "developer") closeDeveloper();
   state.page = page;
   for (const id in PAGES) $("#" + id).hidden = id !== page;
-  $$("#nav a").forEach(a => a.toggleAttribute("aria-current", a.hash === "#" + page));
+  $$("#nav a").forEach(a => a.toggleAttribute("aria-current", a.hash === "#" + (page === "connect" ? "shop" : page)));
   PAGES[page](part);
 }
 addEventListener("hashchange", showPage);

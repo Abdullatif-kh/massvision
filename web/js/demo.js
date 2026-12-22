@@ -11,12 +11,13 @@ import { makeScreen, ready } from "./screen.js";
 
 const now = () => Date.now() / 1000, uid = () => Math.random().toString(16).slice(2, 14), cents = v => (Math.round(v * 100 + 1e-7) / 100).toFixed(2);
 const LABELS = ["banana", "apple", "orange", "tomato", "cucumber", "other"], ROI = [320, 240, 480];
+const VERSION = "2.2.0";                                                       // written by tools/version.py
 let data, model;
 
 // ================================================================ the server
 const NO_CAMERA = { text: "The camera board does not answer.", hint: "Choose the item by hand. Then check that the camera board has power." };
 const db = { products: [], sales: [], receipts: [], shots: [], photos: {}, logs: [], staff: [{ username: "owner", role: "owner" }, { username: "sara", role: "cashier" }],
-  shop: { name: "Green Corner", vat_number: "300000000000003", note: "Demo receipt, not a real invoice" }, collect: false, seq: 0 };
+  shop: { name: "Green Corner", vat_number: "300000000000003", note: "Demo receipt, not a real invoice" }, collect: false, seq: 0, connections: [], backup: 0, parts: { scale: "old", camera: "old", model: "ok" }, busy: [] };
 const live = { session: null, grams: 0, stable: false, product: null, confidence: null, source: null, problem: null, top: [], votes: [], sale: null, cancelled: null, basketSince: 0, seen: 0, status: {}, photo: null, queue: [], results: {}, lastCommand: 0,
   config: { roi: ROI, weigh: "fast", samples: [] }, name: "Counter 1" };
 const log = (src, level, msg) => { db.logs.push({ seq: ++db.seq, t: now(), src, level, msg }); if (db.logs.length > 800) db.logs.shift(); };
@@ -96,10 +97,11 @@ function station() {
   const on = online(), p = on && live.product && product(live.product);
   return { scale: "scale-01", name: live.name, online: on, session: on ? live.session : null, weight_g: on ? live.grams : 0, stable: on && live.stable, calibrated: true, top: live.top, problem: on ? live.problem || (board.camera ? null : NO_CAMERA) : null, photo: on ? live.photo : null, roi: ROI,
     sale: live.sale && live.session && live.sale.session === live.session && !live.sale.receipt ? live.sale.id : null,
-    product: p ? { id: p.id, name: p.name, price_kg: p.price_kg, was_kg: p.was_kg, total: cents(p.price_kg * live.grams / 1000), confidence: live.confidence, source: live.source } : null, screen: board.screen() };
+    product: p ? { id: p.id, code: p.code, name: p.name, price_kg: p.price_kg, was_kg: p.was_kg, total: cents(p.price_kg * live.grams / 1000), confidence: live.confidence, source: live.source } : null, screen: board.screen() };
 }
 const basket = () => { const items = db.sales.filter(s => s.scale_id === "scale-01" && !s.receipt_id && s.created > live.basketSince && ["camera", "manual"].includes(s.source)).reverse(); return { items, total: cents(items.reduce((a, i) => a + Number(i.total), 0)) }; };
-const photoCounts = () => { const all = Object.values(db.photos); return { labels: Object.fromEntries(LABELS.map(l => [l, all.filter(p => p.kind === "taught" && p.label === l).length])), collect: db.collect, collected: all.filter(p => p.kind === "collected").length }; };
+const teachable = () => [...LABELS.slice(0, -1), ...db.products.filter(p => p.active && !LABELS.includes(p.id)).map(p => p.id), "other"];
+const photoCounts = () => { const all = Object.values(db.photos), taught = all.filter(p => p.kind === "taught"), steps = {}; for (const p of taught) if (p.situation) (steps[p.label] ??= {})[p.situation] = (steps[p.label][p.situation] || 0) + 1; return { labels: Object.fromEntries(teachable().map(l => [l, taught.filter(p => p.label === l).length])), steps, known: LABELS, collect: db.collect, collected: all.filter(p => p.kind === "collected").length }; };
 const priceOf = text => { const v = Number(text); if (!/^\d+(\.\d{1,2})?$/.test(String(text)) || v <= 0 || v > 1e5) refuse(422, "A price is a positive number with at most 2 decimals"); return v.toFixed(2); };
 const receiptOf = r => ({ ...r, items: db.sales.filter(s => s.receipt_id === r.id).reverse(), shop: db.shop, vat: db.shop.vat_number ? cents(r.total * 15 / 115) : null });
 
@@ -122,13 +124,14 @@ const routes = {
   "GET receipts": () => db.receipts,
   "GET receipts/*": ([id]) => receiptOf(db.receipts.find(r => r.id === id)),
   "GET products": () => [...db.products].sort((a, b) => a.name.localeCompare(b.name)),
-  "POST products": (_, b) => { const id = b.name.toLowerCase().trim().replace(/\s+/g, "-"); if (product(id)) refuse(409, "That product already exists"); db.products.push({ id, name: b.name, price_kg: priceOf(b.price_kg), was_kg: null, active: 1, stock_g: null, low_g: 0, version: 1 }); return { id }; },
+  "POST products": (_, b) => { const id = b.name.toLowerCase().trim().replace(/\s+/g, "-"); if (product(id)) refuse(409, "That product already exists"); db.products.push({ id, name: b.name, code: b.code || "", price_kg: priceOf(b.price_kg), was_kg: null, active: 1, stock_g: null, low_g: 0, version: 1 }); return { id }; },
   "PATCH products/*": ([id], b) => {
+    if (b.code && db.products.some(p => p.code === b.code && p.id !== id)) refuse(409, `${db.products.find(p => p.code === b.code).name} already has the code ${b.code}`);
     const p = product(id), normal = p.was_kg || p.price_kg;
     if (b.price_kg != null) Object.assign(p, { price_kg: priceOf(b.price_kg), was_kg: null });
     if (b.offer_kg === "" && p.was_kg) Object.assign(p, { price_kg: p.was_kg, was_kg: null });
     else if (b.offer_kg) { const offer = priceOf(b.offer_kg); if (Number(offer) >= Number(normal)) refuse(422, `An offer must be lower than the normal price, ${normal}`); Object.assign(p, { price_kg: offer, was_kg: normal }); }
-    if (b.name) p.name = b.name; if (b.active != null) p.active = Number(b.active); if (b.stock_g != null) p.stock_g = b.stock_g < 0 ? null : b.stock_g; if (b.low_g != null) p.low_g = b.low_g;
+    if (b.code != null) p.code = b.code; if (b.name) p.name = b.name; if (b.active != null) p.active = Number(b.active); if (b.stock_g != null) p.stock_g = b.stock_g < 0 ? null : b.stock_g; if (b.low_g != null) p.low_g = b.low_g;
     p.version++; return { ...p };
   },
   "GET sales": (_, __, q) => db.sales.filter(s => s.created >= Number(q.get("since") || 0)).slice(0, Number(q.get("limit") || 1000)),
@@ -142,7 +145,44 @@ const routes = {
   "GET scales/*/shots": (_, __, q) => db.shots.slice(0, Number(q.get("limit") || 12)), "DELETE scales/*/shots": () => { db.shots = []; return { ok: true }; },
   "GET scales/*/telemetry": () => data.telemetry.slice(-60).map(([, scale, camera], i, all) => ({ ts: now() - (all.length - i) * 60, bot_temp: scale, cam_temp: camera })),
   "GET photos": photoCounts, "PUT photos/collect": (_, b) => { db.collect = b.on; return photoCounts(); },
-  "POST photos": (_, b) => { db.photos["t" + b.shot] = { ...db.photos[b.shot], kind: "taught", label: b.label }; return photoCounts(); },
+  "POST photos": (_, b) => { const id = "t" + b.shot, s = db.shots.find(s => s.id === b.shot) || {}; db.photos[id] = { ...db.photos[b.shot], kind: "taught", label: b.label, situation: b.situation }; return { id, seen: { mean: s.mean, std: s.std, sharp: s.sharp }, ...photoCounts() }; },
+  "DELETE photos/*": ([id]) => { delete db.photos[id]; return photoCounts(); },
+  "GET sales/summary": (_, __, q) => {
+    // the real sales cover one week, too short for advice: an invented shop, and the page says so
+    const today = new Date().getDay(), hourNow = new Date().getHours(), lines = [], open = [[9, 4], [10, 6], [11, 6], [12, 4], [16, 7], [17, 10], [18, 12], [19, 12], [20, 9], [21, 5]], all = open.reduce((a, o) => a + o[1], 0);
+    let seed = 7; const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let ago = 35; ago >= 0; ago--) for (const [id, kg, trend] of [["banana", 8.5, 0], ["apple", 3.1, 0], ["orange", 5.5, -.35], ["tomato", 7, .3], ["cucumber", 4.6, 0]]) for (const [hour, share] of open) {
+      if (!ago && hour >= hourNow) continue;
+      const grams = kg * 1000 * share / all * [1, .9, .9, 1, 1.3, 1.7, 1.15][((today - ago) % 7 + 7) % 7] * (ago <= 7 ? 1 + trend : 1) * (.75 + .5 * chance());
+      lines.push([ago, hour, id, Math.round(grams), grams / 1000 * Number(product(id).price_kg), Math.max(1, Math.round(grams / 420))]);
+    }
+    return { lines, first: now() - 35 * 86400, sample: true };
+  },
+  "POST products/import": (_, b) => {
+    const out = b.products.map(r => {
+      const p = db.products.find(x => (r.code && x.code === r.code) || x.id === r.id || (r.name && x.name.toLowerCase() === r.name.toLowerCase())), base = { code: r.code || null, name: r.name || p?.name || "", id: p?.id || null };
+      if (r.price_per_kg != null && !(Number(r.price_per_kg) > 0)) return { ...base, result: "refused", problem: "A price is a positive number with at most 2 decimals" };
+      if (!p) { if (!r.name || r.price_per_kg == null) return { ...base, result: "refused", problem: "A new product needs a name and a price" }; if (!b.dry) db.products.push({ id: r.name.toLowerCase().replace(/\s+/g, "-"), name: r.name, code: r.code, price_kg: cents(r.price_per_kg), was_kg: null, active: 1, stock_g: r.stock_kg != null ? r.stock_kg * 1000 : null, low_g: 0, version: 1 }); return { ...base, result: "added", new_price: r.price_per_kg }; }
+      const old = p.was_kg || p.price_kg, price = r.price_per_kg != null && Number(r.price_per_kg) !== Number(old), more = (r.code && r.code !== p.code) || (r.name && r.name !== p.name) || (r.stock_kg != null && r.stock_kg * 1000 !== p.stock_g);
+      if (!b.dry) { if (price) Object.assign(p, { price_kg: cents(r.price_per_kg), was_kg: null }); if (r.code) p.code = r.code; if (r.name) p.name = r.name; if (r.stock_kg != null) p.stock_g = r.stock_kg * 1000; }
+      return { ...base, name: p.name, result: price || more ? "changed" : "same", old_price: price ? old : null, new_price: price ? cents(r.price_per_kg) : null };
+    });
+    return { products: out };
+  },
+  "GET connections": () => db.connections, "POST connections": (_, b) => { const c = { id: uid(), name: b.name, hook_url: "", created: now(), last_used: null, last_sent: null, last_error: null, prices: true, waiting: 0 }; db.connections.push(c); return { ...c, key: "mv_demo_" + uid() + uid() }; },
+  "PATCH connections/*": ([id], b) => Object.assign(db.connections.find(c => c.id === id), b), "DELETE connections/*": ([id]) => { db.connections = db.connections.filter(c => c.id !== id); return { ok: true }; },
+  "POST connections/*/key": ([id]) => ({ ...db.connections.find(c => c.id === id), key: "mv_demo_" + uid() + uid() }), "GET connections/*/secret": () => ({ secret: "whsec_demo" + uid() }),
+  "POST connections/*/test": () => ({ ok: false, problem: "The online demo sends nothing out. On your own server this button sends a test sale.", ms: 0 }),
+  "GET backups": () => ({ last: db.backup || null, copies: [0, 1, 2].map(d => ({ name: `daily-${d}.zip`, size: 41200 - d * 900, created: new Date().setHours(3, 0, 0, 0) / 1000 - d * 86400 })) }),
+  "GET backup": () => refuse(409, "The backup is made by your own server. The online demo keeps nothing."), "GET backups/*": () => refuse(409, "The backup is made by your own server. The online demo keeps nothing."), "POST restore": () => refuse(409, "The backup is made by your own server. The online demo keeps nothing."),
+  "GET model": () => ({ labels: LABELS, own: false, missing: [] }), "POST model": () => refuse(409, "Loading a model needs your own server and scale."),
+  "GET updates": () => ({ version: VERSION, model: { labels: LABELS, own: false }, scales: [{ id: "scale-01", name: live.name, online: online(), parts: db.parts, installed: { scale: db.parts.scale === "ok" ? VERSION : null, camera: db.parts.camera === "ok" ? VERSION : null }, busy: db.busy, problem: null }] }),
+  "POST scales/*/update": () => {
+    if (live.session) refuse(409, "Take the item off the scale first");
+    db.busy = Object.keys(db.parts).filter(k => db.parts[k] === "old");
+    (async () => { while (db.busy.length) { await sleep(5000); db.parts = { ...db.parts, [db.busy[0]]: "ok" }; db.busy = db.busy.slice(1); } })();
+    return { updating: db.busy };
+  },
   "GET photos.zip": () => refuse(409, "The ZIP is made by the real server. The full training photos are on GitHub, in dataset/"),
   "GET photos/*": ([id]) => fetch(db.photos[id.replace(".jpg", "")].src),
   "GET logs": (_, __, q) => { const floor = { debug: 0, info: 1, warn: 2, error: 3 }; return { entries: db.logs.filter(l => l.seq > Number(q.get("since")) && floor[l.level] >= floor[q.get("level") || "info"] && (!q.get("src") || l.src === q.get("src"))), latest: db.seq }; },

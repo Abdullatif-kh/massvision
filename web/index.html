@@ -115,8 +115,10 @@
 
   <!-- ============================ sales -->
   <section id="sales" class="page" hidden>
-    <div class="head"><h1>Sales</h1>
+    <div class="head"><div class="line"><h1>Sales</h1><div class="seg" id="salesTabs"><button data-part="report">Report</button><button data-part="advice">Advice</button></div></div>
       <div class="seg" id="range"><button data-days="1">Today</button><button data-days="7">7 days</button><button data-days="30">30 days</button><button data-days="0">All</button></div></div>
+    <div id="advice" class="stack" hidden></div>
+    <div id="report" class="stack">
     <div id="attention"></div>
     <div class="kpis" id="kpis"></div>
     <div class="ink"><h2 id="chartTitle">Revenue</h2><div id="revenueChart"></div></div>
@@ -129,11 +131,12 @@
       <div id="salesRows" class="list"></div>
       <button id="moreSales" class="btn" hidden></button>
     </div>
+    </div>
   </section>
 
   <!-- ============================ products -->
   <section id="products" class="page" hidden>
-    <div class="head"><h1>Products</h1><div class="line"><input id="findProduct" type="search" placeholder="Search" aria-label="Search products"><button id="addProduct" class="btn main" data-owner>Add product</button></div></div>
+    <div class="head"><h1>Products</h1><div class="line"><input id="findProduct" type="search" placeholder="Search" aria-label="Search products"><button id="priceList" class="btn" data-owner>Price list file</button><button id="addProduct" class="btn main" data-owner>Add product</button></div></div>
     <p id="gatewayNote" class="note" hidden>This is a gateway. Products and prices come from the cloud server.</p>
     <div id="productGrid" class="goods"></div>
   </section>
@@ -152,8 +155,10 @@
         <button class="btn main">Save</button>
       </form>
       <div class="card"><h2>Receipts</h2><div id="receiptList" class="tall"></div></div>
+      <div class="card" id="backupCard"></div>
       </div>
       <div class="stack">
+      <div class="ink" id="posCard"></div>
       <div class="card"><div class="head"><h2>Scales</h2><a class="btn" href="#developer/install">Add a scale</a></div><div id="scaleList"></div></div>
       <div class="card"><h2>Staff</h2><div id="staffList"></div>
         <form id="staffForm" class="line grow"><input id="staffName" placeholder="User name" aria-label="User name" required minlength="2" autocapitalize="none" autocomplete="off"><input id="staffPass" type="password" placeholder="Password (6 or more)" aria-label="Password" required minlength="6" autocomplete="new-password">
@@ -164,10 +169,13 @@
     </div>
   </section>
 
+  <!-- ============================ the shop's own sales program -->
+  <section id="connect" class="page" hidden></section>
+
   <!-- ============================ developer -->
   <section id="developer" class="page" hidden>
     <div class="head"><h1>Developer</h1>
-      <div class="seg wrap" id="devTabs"><button data-tab="boards">Boards</button><button data-tab="weight">Weight</button><button data-tab="camera">Camera</button><button data-tab="model">Model</button><button data-tab="install">Install</button><button data-tab="logs">Logs</button></div></div>
+      <div class="seg wrap" id="devTabs"><button data-tab="boards">Boards</button><button data-tab="weight">Weight</button><button data-tab="camera">Camera</button><button data-tab="model">Model</button><button data-tab="updates">Updates</button><button data-tab="install">Install</button><button data-tab="logs">Logs</button></div></div>
     <div id="devPanel"></div>
   </section>
 </main>

@@ -91,7 +91,7 @@ let printed = "";
 function showTicket(s, problem, alone) {
   const ticket = $("#ticket"), p = s.product;
   if (p) {
-    const code = priceCode(p.id, Number(p.total)), key = [s.session, p.id, s.weight_g, p.total, p.confidence].join();
+    const code = priceCode(p.id, Number(p.total), p.code), key = [s.session, p.id, s.weight_g, p.total, p.confidence].join();
     if (key === printed) return;
     if (printed.split(",")[0] !== String(s.session)) { ticket.className = "ticket idle"; void ticket.offsetWidth; }     // new item: print again
     printed = key;

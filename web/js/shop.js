@@ -2,8 +2,11 @@
 import { $, el, state, get, send, toast, money, when, ago, confirmed } from "./core.js";
 import { showReceipt } from "./receipt.js";
 import { signOut } from "./app.js";
+import { showPosCard } from "./connect.js";
+import { showBackup } from "./backup.js";
 
 export async function openShop() {
+  showPosCard($("#posCard")); showBackup($("#backupCard"));
   try {
     const [shop, receipts, staff, scales] = await Promise.all([get("shop"), get("receipts?limit=100"), get("staff"), get("scales")]);
     $("#shopName").value = shop.name; $("#shopVat").value = shop.vat_number; $("#shopNote").value = shop.note;

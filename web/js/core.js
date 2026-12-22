@@ -48,8 +48,8 @@ let transport = (path, options) => fetch(path, options), whenSignedOut = () => {
 export const useTransport = fn => { transport = fn; };
 export const onSignedOut = fn => { whenSignedOut = fn; };
 
-export async function request(path, { raw = false, ...options } = {}) {
-  const headers = { "Content-Type": "application/json", ...(state.token && { Authorization: "Bearer " + state.token }) };
+export async function request(path, { raw = false, type = "application/json", ...options } = {}) {
+  const headers = { "Content-Type": type, ...(state.token && { Authorization: "Bearer " + state.token }) };
   let reply;
   try { reply = await transport("api/" + path, { ...options, headers }); }
   catch { throw Error("Cannot reach the MassVision server"); }
@@ -73,6 +73,20 @@ export async function command(op, arg = "") {
   if (!reply.ok) throw Error(reply.error || "The scale reported an error");
   return reply.data || {};
 }
+
+export async function copyText(text, said = "Copied") {
+  try { await navigator.clipboard.writeText(text); }
+  catch {                                                       // plain http inside the shop: the browser offers only the old way
+    const box = el("textarea", { value: text, readOnly: true, class: "sr" });
+    ($("#dialog").open ? $("#dialog") : document.body).append(box);
+    box.select();
+    document.execCommand("copy");
+    box.remove();
+  }
+  toast(said);
+}
+// Lets the person choose a file. Resolves with nothing when they change their mind.
+export const chooseFile = accept => new Promise(done => { const input = el("input", { type: "file", accept }); input.onchange = () => done(input.files[0]); input.oncancel = () => done(); input.click(); });
 
 // Disables a button while `work` runs and shows any error as a message.
 export async function busy(button, label, work) {

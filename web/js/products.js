@@ -1,10 +1,11 @@
 // Products: prices, offers and stock.
 import { $, el, state, get, send, toast, picture, dialog, isOwner } from "./core.js";
+import { priceList } from "./pricelist.js";
 
 let products = [];
-export async function openProducts() {
+export async function openProducts(part) {
   $("#gatewayNote").hidden = !state.user.gateway;
-  try { products = await get("products"); show(); } catch (e) { toast(e.message, true); }
+  try { products = await get("products"); show(); if (part === "new" && isOwner() && !state.user.gateway) edit(null); } catch (e) { toast(e.message, true); }
 }
 $("#findProduct").oninput = show;
 
@@ -18,12 +19,13 @@ function show() {
       el("span", { class: "tags" }, !p.active && el("i", { class: "tag" }, "Not for sale"), p.was_kg && el("i", { class: "tag on" }, "Offer"), p.stock_g != null && el("i", { class: "tag" + (p.stock_g <= p.low_g ? " off" : "") }, stockText(p))))));
 }
 $("#addProduct").onclick = () => edit(null);
+$("#priceList").onclick = () => priceList(products, openProducts);
 
 function edit(p) {
   const field = (label, value, more = {}) => { const input = el("input", { value: value ?? "", inputMode: "decimal", ...more }); return [el("label", {}, label, input), input]; };
   const [nameRow, name] = field("Name", p?.name, { inputMode: "text", maxLength: 40, required: true }), [priceRow, price] = field("Price per kg, SAR", p?.was_kg || p?.price_kg, { required: true });
   const [offerRow, offer] = field("Offer price", p?.was_kg ? p.price_kg : "", { placeholder: "No offer" }), [stockRow, stock] = field("In stock, kg", p?.stock_g != null ? p.stock_g / 1000 : "", { placeholder: "Not counted" });
-  const [lowRow, low] = field("Warn below, kg", p?.low_g ? p.low_g / 1000 : ""), active = el("input", { type: "checkbox", checked: p ? !!p.active : true });
+  const [lowRow, low] = field("Warn below, kg", p?.low_g ? p.low_g / 1000 : ""), [codeRow, code] = field("Number in your sales program", p?.code, { inputMode: "text", maxLength: 30, placeholder: "Not needed" }), active = el("input", { type: "checkbox", checked: p ? !!p.active : true });
   const grams = input => Math.round(Number(input.value.replace(",", ".")) * 1000);
   dialog(close => el("form", { class: "stack", onsubmit: async e => {
     e.preventDefault();
@@ -34,11 +36,11 @@ function edit(p) {
       const normal = now.was_kg || now.price_kg;
       if (p && Number(price.value) !== Number(normal)) await change({ price_kg: price.value.trim() });
       if (offer.value.trim() !== (now.was_kg ? now.price_kg : "")) await change({ offer_kg: offer.value.trim() });
-      await change({ name: name.value.trim(), active: active.checked, stock_g: stock.value.trim() ? grams(stock) : -1, low_g: low.value.trim() ? grams(low) : 0 });
+      await change({ code: code.value.trim(), name: name.value.trim(), active: active.checked, stock_g: stock.value.trim() ? grams(stock) : -1, low_g: low.value.trim() ? grams(low) : 0 });
       toast(`${name.value} saved. The scale uses the new price now.`); close();
     } catch (err) { toast(err.message, true); }
     openProducts();
-  } }, el("h2", {}, p ? p.name : "New product"), nameRow, el("div", { class: "pairs" }, priceRow, offerRow, stockRow, lowRow), el("label", { class: "check" }, active, "For sale"),
-  !p && el("p", { class: "fine" }, "The camera knows banana, apple, orange, tomato and cucumber. Other products are chosen by hand until the model is trained on them."),
+  } }, el("h2", {}, p ? p.name : "New product"), nameRow, el("div", { class: "pairs" }, priceRow, offerRow, stockRow, lowRow), codeRow, el("label", { class: "check" }, active, "For sale"),
+  !p && el("p", { class: "fine" }, "The camera does not know a new product yet: choose it by hand, or ", el("a", { href: "#developer/model", onclick: () => close() }, "teach the camera to recognise it")),
   el("div", { class: "line" }, el("button", { class: "btn main" }, "Save"), el("button", { class: "btn", type: "button", onclick: () => close() }, "Close"))));
 }

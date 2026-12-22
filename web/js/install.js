@@ -5,7 +5,7 @@ import { scaleRow } from "./shop.js";
 
 const BOARDS = {
   scale: { name: "Scale board", chip: "ESP32", text: "ESP32-WROOM-32 with HX711 and screen", baud: 460800, files: [["scale-bootloader.bin", 0x1000], ["scale-partitions.bin", 0x8000], ["scale-boot.bin", 0xe000], ["scale-app.bin", 0x10000]] },
-  camera: { name: "Camera board", chip: "ESP32-S3", text: "ESP32-S3 N16R8 with OV5640. Use the USB port marked UART or COM.", baud: 460800, files: [["camera-bootloader.bin", 0x0], ["camera-partitions.bin", 0x8000], ["camera-app.bin", 0x10000]] },
+  camera: { name: "Camera board", chip: "ESP32-S3", text: "ESP32-S3 N16R8 with OV5640. Use the USB port marked UART or COM.", baud: 460800, files: [["camera-bootloader.bin", 0x0], ["camera-partitions.bin", 0x8000], ["camera-app.bin", 0x10000], ["camera-start.bin", 0x810000]] },
 };
 const usable = "serial" in navigator;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -121,7 +121,7 @@ export function installPanel() {
   const refresh = () => get("scales").then(all => list.replaceChildren(...(all.length ? all.map(s => { const row = scaleRow(s); if (!s.gateway && !state.demo) row.append(button("Remove", async () => { await send("DELETE", "scales/" + s.id); await loadScales(); refresh(); }, { kind: "quiet" })); return row; }) : [el("p", { class: "fine" }, "None yet. Your scale appears here after step 3.")]))).catch(() => {});
   refresh();
   return el("div", { class: "stack" }, cannot, intro,
-    step(1, "Install the firmware", el("p", {}, "Plug one board into this computer with a USB data cable, press Install and choose the board in the list that opens. It takes about a minute and keeps an existing calibration and pairing."), el("ol", { class: "flash" }, flasher("scale"), flasher("camera"))),
+    step(1, "Install the firmware", el("p", {}, "Plug one board into this computer with a USB data cable, press Install and choose the board in the list that opens. It takes about a minute and keeps an existing calibration and pairing. Later versions come over Wi-Fi."), el("ol", { class: "flash" }, flasher("scale"), flasher("camera"))),
     step(2, "Link the two boards", el("p", {}, "The boards talk by radio. This gives both the same secret key, so nobody nearby can read or fake their messages. Do both, one after the other."), el("div", { class: "line" }, linker("camera"), linker("scale")), linkText),
     step(3, "Connect the scale to Wi-Fi and the server", pairForm),
     step(4, "Calibrate, then sell", el("p", {}, "Put something of known weight on the scale once, so it learns what a gram is. After that, put a fruit on it: the sale appears on the Station page."), el("div", { class: "line" }, el("a", { class: "btn", href: "#developer/weight" }, "Open Weight"), el("a", { class: "btn", href: "#developer/camera" }, "Check the camera's view"))),
