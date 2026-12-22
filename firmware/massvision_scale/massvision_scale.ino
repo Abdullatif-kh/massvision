@@ -14,6 +14,8 @@
 // "freshscale" was the working name of the project; it survives in stored names so older scales keep their calibration.
 //
 //   bottom -> top : HB:<n>:<ch>  HEALTH?  SNAP:<id>:<q>
+//   Updates over the air: the server orders them with a normal command. This board loads its own firmware; for the camera board it passes the
+//   order and the Wi-Fi on over the encrypted link (messages: see firmware/camera/main/main.cpp).
 //   top -> bottom : HBA:<n>  ACK:<id>  RES:<id>:<classIdx>:<conf permille>:<margin permille>  FAIL:<id>:<why>  HEALTH:...
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7735.h>
@@ -28,9 +30,12 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <SD.h>
+#include <Update.h>
+#include <esp_ota_ops.h>
+#include <mbedtls/sha256.h>
 #include "icons.h"                                    // product pictures (Google Noto Emoji, 56x56), MassVision icons and the start-up logo
 #include "secure_link.h"
-#define FW_VERSION "2.1.0"                          // set by tools/version.py
+#define FW_VERSION "2.2.0"                          // set by tools/version.py
 #define FW_NAME "massvision-scale " FW_VERSION
 
 #define TFT_CS   27
@@ -237,6 +242,7 @@ unsigned long lastPost = 0, srvFailUntil = 0;
 // ---------- ESP-NOW link to the camera board ----------
 uint8_t BCAST[6] = {0xFF,0xFF,0xFF,0xFF,0xFF,0xFF};
 volatile unsigned long lastAlive = 0; volatile bool gotAck = false, gotRes = false, gotFail = false, gotHealth = false;
+volatile int resTag = -1;                              // first four digits of the SHA-256 of the model that gave the result (-1: an older camera firmware)
 volatile int ackRx = -1, resRx = -1, resIdx = -1, resConf = 0, resMargin = 0, failRx = -1;
 char failWhy[24]; char healthMsg[64];
 bool linkUp = false; int homeCh = 1; uint32_t hbSeq = 0; unsigned long lastHbSent = 0;
@@ -256,6 +262,19 @@ volatile int imgState = IMG_IDLE; uint8_t* imgBuf = nullptr; volatile int imgId 
 uint8_t seen[40]; unsigned long imgLastTx = 0, imgLastRx = 0, imgT0 = 0; int imgTx = 0; String imgDiagId;
 long testCmdId = 0; String testDiagId;
 
+// The model on the camera board, as it introduced itself. Older camera firmware does not: then the list compiled into this firmware counts.
+#define MAXCLS 24
+char camLabel[MAXCLS][64], camModel[65] = "", camFw[24] = ""; volatile uint32_t camNamesHave = 0; volatile int camNames = 0; bool camInfoAsk = true; unsigned long camInfoTx = 0; int camInfoTries = 0;
+bool camInfoOk() { return camNames > 0 && camNamesHave == (1UL << camNames) - 1; }
+bool ownList() { return resTag < 0; }                    // results come without a tag: built-in model, built-in names
+bool camListFits() { if (!camInfoOk()) return false; char four[5]; memcpy(four, camModel, 4); four[4] = 0; return (int)strtol(four, nullptr, 16) == resTag; }
+const char* labelOf(int i) {                              // never the name of another model: "?" is refused by the server and not sold here
+  if (ownList()) return i >= 0 && i < NCLS ? kNames[i] : "?";
+  if (camListFits()) return i >= 0 && i < camNames ? camLabel[i] : "?";
+  camInfoAsk = true; camInfoTries = 0; return "?";
+}
+const char* modelSha() { return !ownList() && camListFits() ? camModel : MODEL_SHA256; }
+volatile int updStep = 0, updEvent = 0, updPct = 0; char updWhy[100] = "";    // an update that is under way: 1..3 camera board, 9 this board
 SecureLink secure; SemaphoreHandle_t sealLock = nullptr;
 void linkSend(const void* m, size_t n) {
   if (!secure.on()) { esp_now_send(BCAST, (const uint8_t*)m, n); return; }
@@ -282,11 +301,11 @@ void onRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
     char k[24]; snprintf(k, sizeof(k), "K:%d:%d", id, seq); linkSend(k, strlen(k));
     imgLastRx = millis(); return;
   }
-  char b[128]; int n = len < 127 ? len : 127; memcpy(b, data, n); b[n] = 0;
+  char b[160]; int n = len < 159 ? len : 159; memcpy(b, data, n); b[n] = 0;
   if (!strncmp(b, "ACK:", 4)) { ackRx = atoi(b + 4); gotAck = true; }
   else if (!strncmp(b, "RES:", 4)) {
-    int id = 0, ix = 0, c = 0, m = 0; sscanf(b + 4, "%d:%d:%d:%d", &id, &ix, &c, &m);
-    resRx = id; resIdx = ix; resConf = c; resMargin = m; gotRes = true;
+    int id = 0, ix = 0, c = 0, m = 0; unsigned tag = 0; const int parts = sscanf(b + 4, "%d:%d:%d:%d:%4x", &id, &ix, &c, &m, &tag);
+    resTag = parts == 5 ? (int)tag : -1; resRx = id; resIdx = ix; resConf = c; resMargin = m; gotRes = true;
   }
   else if (!strncmp(b, "FAIL:", 5)) { failRx = atoi(b + 5); const char* p = strchr(b + 5, ':'); strncpy(failWhy, p ? p + 1 : "?", 23); failWhy[23] = 0; gotFail = true; }
   else if (!strncmp(b, "DIAG:", 5)) {
@@ -309,6 +328,17 @@ void onRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   }
   else if (!strncmp(b, "ROIOK:", 6)) { int a = 0, bb = 0, c2 = 0; sscanf(b + 6, "%d:%d:%d", &a, &bb, &c2); if (a == roiCx && bb == roiCy && c2 == roiSz) roiAcked = true; }
   else if (!strncmp(b, "NOIMG:", 6)) { if (atoi(b + 6) == imgId) imgNone = true; }
+  else if (!strncmp(b, "MODEL:", 6)) {
+    int count = 0; char fw[24], sha[65];
+    if (sscanf(b + 6, "%d:%23[^:]:%64[0-9a-f]", &count, fw, sha) == 3 && strlen(sha) == 64 && count > 0 && count <= MAXCLS) {
+      if (strcmp(sha, camModel) || count != camNames) { camNamesHave = 0; memcpy(camModel, sha, 65); camNames = count; }
+      memcpy(camFw, fw, 24);
+    }
+  }
+  else if (!strncmp(b, "LBL:", 4)) { int i = atoi(b + 4); const char* p = strchr(b + 4, ':'); if (p && i >= 0 && i < camNames) { snprintf(camLabel[i], sizeof(camLabel[0]), "%s", p + 1); camNamesHave = camNamesHave | (1UL << i); } }
+  else if (!strncmp(b, "UPD:", 4)) {
+    if (!strncmp(b + 4, "p:", 2)) updPct = atoi(b + 6); else if (!strcmp(b + 4, "ok")) updEvent = 2; else if (!strncmp(b + 4, "fail:", 5)) { snprintf(updWhy, sizeof(updWhy), "%s", b + 9); updEvent = 3; } else if (!updEvent) updEvent = 1;
+  }
   else if (!strncmp(b, "LOG:", 4)) flog('I', "cam", "%s", b + 4);
   else if (!strncmp(b, "HEALTH:", 7)) { strncpy(healthMsg, b + 7, 63); healthMsg[63] = 0; gotHealth = true; }
 }
@@ -331,8 +361,13 @@ void superviseLink() {
   if (secure.met()) lastHbSent = now - 1000;                // the camera has just started: greet it now, before it moves to another channel
   if (now - lastHbSent >= 1000) { lastHbSent = now; if (!scanBusy) homeCh = WiFi.channel(); nowSend("HB:%lu:%d", (unsigned long)++hbSeq, homeCh); }
   bool up = lastAlive && (now - lastAlive < 4500);
-  if (up != linkUp) { linkUp = up; if (up) roiAcked = false; Serial.printf("{\"ev\":\"linkstate\",\"up\":%s,\"ch\":%d}\n", up ? "true" : "false", WiFi.channel()); flog(up ? 'I' : 'W', "scale", up ? "Camera board linked (channel %d)" : "Camera link lost (channel %d)", WiFi.channel()); }
+  if (up != linkUp) { linkUp = up; if (up) { roiAcked = false; camInfoAsk = true; camInfoTries = 0; } Serial.printf("{\"ev\":\"linkstate\",\"up\":%s,\"ch\":%d}\n", up ? "true" : "false", WiFi.channel()); flog(up ? 'I' : 'W', "scale", up ? "Camera board linked (channel %d)" : "Camera link lost (channel %d)", WiFi.channel()); }
   if (linkUp && !roiAcked && now - roiTx > 1500) { roiTx = now; nowSend("ROI:%d:%d:%d", roiCx, roiCy, roiSz); }
+  if (linkUp && camInfoAsk && now - camInfoTx > 1500) {            // who are you, and what does your model know? Older firmware stays silent.
+    if (camInfoTries && camInfoOk() && camInfoTries < 90) { camInfoAsk = false; flog('I', "scale", "Camera board %s knows %d names (model %.8s)", camFw, (int)camNames, camModel); }
+    else if (camInfoTries >= 8) camInfoAsk = false;
+    else { if (!camInfoTries) camNamesHave = 0; camInfoTries++; camInfoTx = now; nowSend("INFO?"); }
+  }
   if (healthCmdId && !linkUp) { cmdDone(healthCmdId, true, "{\"ok\":false}", ""); healthCmdId = 0; }
   if (now - healthAt > 20000 && !healthWait && linkUp) { healthAt = now; healthWait = true; healthReqAt = now; gotHealth = false; nowSend("HEALTH?"); }
   if (healthWait && (gotHealth || now - healthReqAt > 1500)) {
@@ -407,6 +442,7 @@ void maybeSnap() {
   if (!present) { bonusUsed = false; locHave = false; if (!snapBusy && !resultPending && !srvSession.length()) { snapTries = 0; snapSession = ""; } }
   // Both modes: photograph as soon as the hand has gone (fast 0.4 s, careful 1 s after the item arrived) while the weight is still settling; the result
   // is held until the weight is locked and the app has opened the sale (sendResult), so the picture and the weighing run in parallel.
+  if (updStep) return;
   const bool early = present && !stableHeld && srvOk && millis() - presentSince >= (weighFast ? 400UL : 1000UL);   // fast: 0.4 s after landing, careful: 1 s
   if (!autoOn || snapBusy || resultPending || shotP.have || imgState != IMG_IDLE || testCmdId || !calibrated || !linkUp || !(stableHeld || early)) return;
   if (srvOk) {
@@ -427,11 +463,11 @@ void snapLoop() {
   if (gotAck) { gotAck = false; if (ackRx == snapId && !ackSeen) { ackSeen = true; perfAckMs = (long)(now - snapAt); } }
   if (gotRes && resRx == snapId) {
     gotRes = false; snapBusy = false; nextSnapAt = now + 300;
-    const char* lb = (resIdx >= 0 && resIdx < NCLS) ? kNames[resIdx] : "?";
+    const char* lb = labelOf(resIdx);
     perfPending = true; perfSnapId = snapId; perfTry = snapTries; perfSnapAt = snapAt; perfResAt = now; perfDeadline = now + 900;
     Serial.printf("{\"ev\":\"snapres\",\"id\":%d,\"ok\":true,\"label\":\"%s\",\"conf\":%.3f,\"margin\":%.3f,\"ms\":%lu}\n", snapId, lb, resConf / 1000.0, resMargin / 1000.0, now - snapAt);
     flog('I', "scale", "Camera says %s %d%% (margin %d%%) in %lu ms", lb, resConf / 10, resMargin / 10, now - snapAt);
-    if (!testCmdId && !bonusUsed && snapTries == 1 && resIdx >= 0 && resIdx < NCLS && !strcmp(kNames[resIdx], "other")) { bonusUsed = true; snapTries = 0; flog('I', "scale", "First picture said 'other' (often a hand over the item): one extra attempt allowed"); }
+    if (!testCmdId && !bonusUsed && snapTries == 1 && !strcmp(labelOf(resIdx), "other")) { bonusUsed = true; snapTries = 0; flog('I', "scale", "First picture said 'other' (often a hand over the item): one extra attempt allowed"); }
     failShort = (!testRaw && (resConf < 700 || resMargin < 100)) ? reasonShort(false, "", resConf, resMargin) : "";
     if (testCmdId) queueShot("test", true, "");
     else { pendIdx = resIdx; pendConf = resConf; pendMargin = resMargin; pendSession = snapSession; pendSnap = snapId; resultPending = true; pendSince = now; diagDeadline = now + 450; if (!(diag.have && diag.id == snapId)) nowSend("DIAG?:%d", snapId); }
@@ -470,7 +506,8 @@ bool haveNet() { return wifiSsid.length() && serverAllowed(serverUrl) && devToke
 // All requests go through one task on core 0 and one connection that stays open: a TLS handshake costs the ESP32 more than a second,
 // a request on an open connection only the round trip. The caller still gets a simple "send and get the answer" function, but while it
 // waits the scale keeps weighing, keeps the camera link alive and keeps the screen up to date.
-struct NetJob { const char* method; String url; const uint8_t* data; size_t len; const char* type; uint32_t timeout; int code; String out; } job;
+bool receiveUpdate();                                 // defined below: the answer of this request is the new firmware
+struct NetJob { bool update = false; const char* method; String url; const uint8_t* data; size_t len; const char* type; uint32_t timeout; int code; String out; } job;
 TaskHandle_t netTaskH = nullptr; SemaphoreHandle_t netDone = nullptr;
 // The library checks who signed the server's certificate and that the name matches, but not the dates. This does it for every new connection,
 // before the token is sent. The time comes from the internet (NTP). Until that has arrived, the last time this scale knew has to do:
@@ -503,12 +540,36 @@ void netTask(void*) {
       http.addHeader("Authorization", "Bearer " + devToken);
       if (job.type) http.addHeader("Content-Type", job.type);
       job.code = http.sendRequest(job.method, (uint8_t*)job.data, job.len);
-      if (job.code > 0) job.out = http.getString();
+      if (job.update) { if (job.code == 200) job.code = receiveUpdate() ? 200 : -2; else snprintf(updWhy, sizeof(updWhy), "The server did not send the file (%d)", job.code); }
+      else if (job.code > 0) job.out = http.getString();
       http.end();
     }
     if (job.code <= 0) { tlsClient.stop(); tcpClient.stop(); }          // a dead connection must not be used again
     xSemaphoreGive(netDone);
   }
+}
+struct UpdOrder { long id = 0; String kind, sha, ticket; long size = 0; unsigned long at = 0, sent = 0; int tries = 0; } upd;
+// Writes the new firmware next to the running one. It is used only if every byte is right; the old one stays until the new one has reached the server.
+bool receiveUpdate() {
+  static uint8_t part[2048]; long done = 0; unsigned long last = millis(); mbedtls_sha256_context sum;
+  if (http.getSize() != upd.size || !Update.begin(upd.size)) { snprintf(updWhy, sizeof(updWhy), "The file does not fit on the scale board"); return false; }
+  mbedtls_sha256_init(&sum); mbedtls_sha256_starts(&sum, 0);
+  NetworkClient* in = http.getStreamPtr(); bool ok = true;
+  while (done < upd.size && ok) {
+    int n = in->available();
+    if (n <= 0) { if (millis() - last > 15000 || !in->connected()) break; delay(2); continue; }
+    n = in->read(part, min((long)min(n, (int)sizeof(part)), upd.size - done)); if (n <= 0) continue;
+    mbedtls_sha256_update(&sum, part, n); ok = Update.write(part, n) == (size_t)n;
+    done += n; last = millis(); updPct = done * 100 / upd.size;
+  }
+  uint8_t d[32]; char hex[65]; mbedtls_sha256_finish(&sum, d); mbedtls_sha256_free(&sum);
+  for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", d[i]);
+  if (!ok) snprintf(updWhy, sizeof(updWhy), "Writing to the scale board failed");
+  else if (done < upd.size) snprintf(updWhy, sizeof(updWhy), "The download stopped half-way");
+  else if (upd.sha != hex) snprintf(updWhy, sizeof(updWhy), "The file arrived damaged");
+  else if (!Update.end(true)) snprintf(updWhy, sizeof(updWhy), "This is not a firmware for the scale board");
+  else return true;
+  Update.abort(); return false;
 }
 void netStart() {
   tlsClient.useBuiltinCACertBundle(); tlsClient.setHandshakeTimeout(8);
@@ -519,7 +580,7 @@ int request(const char* method, const String& path, const uint8_t* data, size_t 
   int code = -1;
   for (int a = 0; a < tries; a++) {
     if (WiFi.status() != WL_CONNECTED || !haveNet()) return -1;
-    job.method = method; job.url = serverUrl + path; job.data = data; job.len = len; job.type = type; job.timeout = timeout;
+    job.update = false; job.method = method; job.url = serverUrl + path; job.data = data; job.len = len; job.type = type; job.timeout = timeout;
     xTaskNotifyGive(netTaskH);
     while (xSemaphoreTake(netDone, pdMS_TO_TICKS(5)) != pdTRUE) { esp_task_wdt_reset(); sampleWeight(); superviseLink(); ui(); }
     code = job.code; srvLastCode = code;
@@ -537,6 +598,14 @@ bool srvWarned = false; int srvFails = 0;     // consecutive failed calls to the
 void noteSrv(bool ok) {
   if (ok) { if (srvWarned) flog('I', "scale", "Reached the app again"); else if (!srvSeen) flog('I', "scale", "Connected to the app"); srvWarned = false; srvOk = true; srvSeen = true; srvFailUntil = 0; srvFails = 0; }
   else { if (!srvWarned && WiFi.status() == WL_CONNECTED) { srvWarned = true; flog('W', "scale", "Cannot reach the server (code %d): check the internet connection and the server address", srvLastCode); } srvOk = false; if (srvFails < 100) srvFails++; srvFailUntil = millis() + (srvFails < 3 ? 2500UL : 8000UL); }
+}
+// The new firmware is kept only after it has reached the server. Until then a restart, or five minutes without a connection, brings the old one back.
+extern "C" bool verifyRollbackLater() { return true; }
+void confirmFirmware() {
+  static bool done = false; if (done) return;
+  if (srvOk) { done = true; esp_ota_mark_app_valid_cancel_rollback(); return; }
+  esp_ota_img_states_t st;
+  if (millis() > 300000UL) { done = true; if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) esp_ota_mark_app_invalid_rollback_and_reboot(); }
 }
 // ---------- commands from the app (arrive in the telemetry reply, results go back by POST) ----------
 struct CRes { bool have = false; long id = 0; bool ok = false; char data[290]; char err[130]; } cres;
@@ -589,9 +658,56 @@ void deferLoop() {
   if (!(snapBusy || resultPending || shotP.have || imgState != IMG_IDLE || testCmdId)) { deferred.have = false; startTestSnap(deferred.id, deferred.mode); return; }
   if (millis() - deferred.since > 30000) { cmdDone(deferred.id, false, "", "The camera stayed busy for 30 s; try again"); deferred.have = false; }
 }
+// "update" with kind:size:sha256:ticket. kind = scale (this board), camera (its firmware) or model (what the camera recognises)
+void updateDone(bool ok, const char* why) { cmdDone(upd.id, ok, "{}", why); updStep = 0; upd.id = 0; upd.ticket = ""; }
+void startUpdate(long id, const String& arg) {
+  int a = arg.indexOf(':'), b = arg.indexOf(':', a + 1), c = arg.indexOf(':', b + 1);
+  if (a < 0 || b < 0 || c < 0) { cmdDone(id, false, "", "The update order is not valid"); return; }
+  if (updStep) { cmdDone(id, false, "", "Another update is still running"); return; }
+  if (present) { cmdDone(id, false, "", "Take the item off the scale first"); return; }
+  upd.id = id; upd.kind = arg.substring(0, a); upd.size = arg.substring(a + 1, b).toInt(); upd.sha = arg.substring(b + 1, c); upd.ticket = arg.substring(c + 1); upd.at = millis(); upd.sent = 0; upd.tries = 0;
+  updEvent = 0; updPct = 0; updWhy[0] = 0;
+  if (upd.kind == "scale") {
+    updStep = 9; netClose();
+    job.update = true; job.method = "GET"; job.url = serverUrl + "/api/device/update/" + upd.ticket; job.data = nullptr; job.len = 0; job.type = nullptr; job.timeout = 15000;
+    xTaskNotifyGive(netTaskH);
+    while (xSemaphoreTake(netDone, pdMS_TO_TICKS(5)) != pdTRUE) { esp_task_wdt_reset(); sampleWeight(); superviseLink(); ui(); }
+    const bool ok = job.code == 200; netClose(); job.update = false;
+    if (!ok && !updWhy[0]) snprintf(updWhy, sizeof(updWhy), "The server could not be reached");
+    updateDone(ok, updWhy);
+    if (ok) { flog('I', "scale", "New firmware stored, starting it"); rebootAt = millis() + 1500; }
+    return;
+  }
+  if (!secure.on()) { updateDone(false, "Link the two boards first (Developer, Install): the Wi-Fi password is only passed on over an encrypted link"); return; }
+  updStep = 1;
+}
+void updateLoop() {                                       // the camera board: pass the order on, follow the progress, wait until it is back
+  if (updStep < 1 || updStep > 3) return;
+  const unsigned long now = millis();
+  if (updStep == 1) {
+    if (updEvent) { updStep = 2; upd.at = now; return; }
+    if (linkUp && camInfoOk() && now - upd.sent > 2000) {
+      if (upd.tries++ >= 12) { updateDone(false, "The camera board did not take the update. Restart it and try again"); return; }
+      upd.sent = now; char m[SecureLink::kMaxText];
+      int n = snprintf(m, sizeof(m), "UN:%s\n%s", wifiSsid.c_str(), wifiPass.c_str()); linkSend(m, n); delay(8);
+      n = snprintf(m, sizeof(m), "UF:%s:%ld:%s", upd.kind.c_str(), upd.size, upd.sha.c_str()); linkSend(m, n); delay(8);
+      n = snprintf(m, sizeof(m), "UG:%s:%s", upd.ticket.c_str(), serverUrl.c_str()); linkSend(m, n);
+      memset(m, 0, sizeof(m));
+    }
+    if (now - upd.at > 45000) updateDone(false, camInfoOk() ? "The camera board does not answer" : "The camera board needs its firmware once with the cable (Developer, Install)");
+  } else if (updStep == 2) {
+    if (updEvent == 3) { updateDone(false, updWhy); return; }
+    if (updEvent == 2) { updStep = 3; upd.at = now; camNames = 0; camNamesHave = 0; camModel[0] = 0; camInfoAsk = false; return; }
+    if (now - upd.at > 240000) updateDone(false, "The camera board did not finish the update");
+  } else {
+    if (now - upd.at > 5000 && !camInfoAsk && !camInfoOk()) { camInfoAsk = true; camInfoTries = 0; }
+    if (camInfoOk()) { flog('I', "scale", "The camera board is updated"); updateDone(true, ""); }
+    else if (now - upd.at > 90000) updateDone(false, "The camera board did not come back. Switch the scale off and on");
+  }
+}
 void execCmd(long id, String op, String arg) {
   lastCmdId = id; char o[200];
-  flog('I', "scale", "App asked: %s %s", op.c_str(), arg.c_str());
+  flog('I', "scale", "App asked: %s %s", op.c_str(), op == "update" ? arg.substring(0, arg.indexOf(':')).c_str() : arg.c_str());
   if (op == "tare") { if (doTare()) { snprintf(o, sizeof(o), "{\"offset\":%ld}", offsetRaw); cmdDone(id, true, o, ""); } else cmdDone(id, false, "", lastErr.c_str()); }
   else if (op == "cal") { if (doCal(arg.toFloat())) { snprintf(o, sizeof(o), "{\"factor\":%.4f}", factor); cmdDone(id, true, o, ""); } else cmdDone(id, false, "", lastErr.c_str()); }
   else if (op == "setcal") { float f = arg.toFloat(); if (f == 0) { cmdDone(id, false, "", "Invalid calibration factor"); return; } factor = f; calibrated = true; prefs.putFloat("fac", f); prefs.putBool("cal", true); resetWindows(); flog('I', "scale", "Calibration set (factor %.2f)", f); snprintf(o, sizeof(o), "{\"factor\":%.4f}", f); cmdDone(id, true, o, ""); }
@@ -627,6 +743,7 @@ void execCmd(long id, String op, String arg) {
   else if (op == "tft" && arg == "demo") { demoStep = 0; demoAt = 0; flog('I', "scale", "Screen demo started"); cmdDone(id, true, "{}", ""); }
   else if (op == "tft") { if (arg == "colors") tftColors(); else if (arg == "names") tftNamesSplash(); else tft.fillScreen(ST77XX_BLACK); tftHold = millis() + 5000; cmdDone(id, true, "{}", ""); }
   else if (op == "reboot") { cmdDone(id, true, "{}", ""); rebootAt = millis() + 1200; }
+  else if (op == "update") startUpdate(id, arg);
   else if (op == "scan") {                                                    // nearby 2.4 GHz networks as the scale sees them (the chip has no 5 GHz)
     int n = WiFi.scanNetworks(false, false, false, 160), cnt = n > 48 ? 48 : n;   // short dwell per channel: the camera link must not time out during the scan
     bool used[48] = {false};
@@ -657,6 +774,7 @@ const char* stateName() {
   if ((srvOk && srvProduct.length() && srvProduct != "?" && srvName.length()) || (!srvOk && locHave)) return "IDENTIFIED";
   return "IDENTIFYING";
 }
+unsigned long lastProd = 0;                                       // when the offline price list was fetched
 unsigned long pace = 500; long sentG = -1; int sentState = -1;     // pace: how soon the next report is due when nothing changes (set by the server)
 int reportState() { return (present ? 1 : 0) | (stableHeld ? 2 : 0) | (linkUp ? 4 : 0) | (calibrated ? 8 : 0); }
 void applyDisplay(JsonVariant v) {                         // what the server says is on the scale: name, price and total for the screen
@@ -679,6 +797,7 @@ void postWeight() {
   d["tries"] = snapTries; d["factor"] = factor; d["ssid"] = wifiSsid; d["locked"] = locked;
   { JsonArray na = d["nets"].to<JsonArray>(); for (int i = 0; i < nNets; i++) na.add(nets[i].ssid); }
   if (camHealthOk) { d["cam_temp"] = camTempX10 / 10.0; JsonObject c = d["cam"].to<JsonObject>(); c["up"] = camUp; c["heap"] = camHeap; c["psram"] = camPsram; c["cpu"] = camCpu; c["ch"] = camCh; }
+  if (linkUp && camInfoOk()) { d["cam_fw"] = camFw; char m[17]; memcpy(m, camModel, 16); m[16] = 0; d["cam_model"] = m; }
   static char lq[6][LOGW]; int nl = logPeek(lq, 6);
   if (nl) { JsonArray la = d["log"].to<JsonArray>(); for (int i = 0; i < nl; i++) la.add((const char*)lq[i]); }
   String body; serializeJson(d, body); String out;
@@ -694,6 +813,7 @@ void postWeight() {
     if (a != roiCx || bb != roiCy || c2 != roiSz) { roiCx = a; roiCy = bb; roiSz = c2; roiAcked = false; cfgp.putString("roi", String(a) + "," + bb + "," + c2); flog('I', "scale", "Picture area %d,%d size %d (sending to the camera)", a, bb, c2); }
   }
   { double nw = r["cfg"]["now"] | 0.0; if (nw > 1.7e9) noteTime((unsigned long)nw); }
+  { const uint32_t mark = r["cfg"]["prices"] | 0UL; static uint32_t have = 0; if (mark && mark != have) { have = mark; lastProd = 0; } }        // a price changed: fetch the offline list now
   if (!r["cfg"]["auto"].isNull()) autoOn = r["cfg"]["auto"] | true;
   { String wm = String((const char*)(r["cfg"]["weigh"] | "fast")); bool wf = wm != "accurate"; if (wf != weighFast) { weighFast = wf; prefs.putBool("wfast", wf); flog('I', "scale", "Weighing mode: %s", wf ? "fast" : "careful"); } }
   JsonObject cm = r["cmd"].as<JsonObject>();
@@ -705,7 +825,7 @@ void addDiagJson(JsonDocument& d, int forSnap) {
   if (diag.have && diag.id == forSnap) {
     d["mean"] = diag.mean; d["std"] = diag.std; d["sharp"] = diag.sharp; d["cam_ms"] = diag.camMs; d["infer_ms"] = diag.inferMs; d["jpeg_len"] = diag.jpgLen;
     JsonArray top = d["top"].to<JsonArray>();
-    for (int k = 0; k < 3; k++) if (diag.idx[k] >= 0 && diag.idx[k] < NCLS) { JsonObject t = top.add<JsonObject>(); t["label"] = kNames[diag.idx[k]]; t["conf"] = diag.conf[k] / 1000.0; }
+    for (int k = 0; k < 3; k++) if (diag.idx[k] >= 0) { JsonObject t = top.add<JsonObject>(); t["label"] = labelOf(diag.idx[k]); t["conf"] = diag.conf[k] / 1000.0; }
   }
 }
 String imgPath;
@@ -765,7 +885,7 @@ void sendShot() {
   if (WiFi.status() != WL_CONNECTED || !srvOk) { if (testCmdId) { cmdDone(testCmdId, false, "", "The scale cannot reach the app"); testCmdId = 0; } return; }
   JsonDocument d; d["kind"] = shotP.kind; d["session"] = shotP.session; d["ok"] = shotP.ok;
   if (!shotP.ok) d["err"] = shotP.err;
-  else if (!testRaw) { d["label"] = (shotP.idx >= 0 && shotP.idx < NCLS) ? kNames[shotP.idx] : "?"; d["confidence"] = shotP.conf / 1000.0; d["margin"] = shotP.margin / 1000.0; }
+  else if (!testRaw) { d["label"] = labelOf(shotP.idx); d["confidence"] = shotP.conf / 1000.0; d["margin"] = shotP.margin / 1000.0; }
   addDiagJson(d, shotP.snapId);
   String body; serializeJson(d, body); String out; unsigned long tPost = millis(); int code = httpCall("POST", "/api/device/scale/shot", &body, out, 3);
   flog('I', "scale", "PERF post snap=%d shot=%lu ms http=%d", shotP.snapId, millis() - tPost, code);
@@ -789,7 +909,7 @@ void sendResult() {
   if (WiFi.status() == WL_CONNECTED && !srvOk && srvSeen && millis() - pendSince < 7000) return;   // app unreachable for a moment: wait
   if (WiFi.status() != WL_CONNECTED || !srvOk) {          // stand-alone: decide here with the synced price list
     resultPending = false;
-    const char* lb = (pendIdx >= 0 && pendIdx < NCLS) ? kNames[pendIdx] : "";
+    const char* lb = labelOf(pendIdx);
     String pr = priceFor(lb);
     if (pendConf >= 700 && pendMargin >= 100 && pr.length() && present) {
       locG = max(0L, lroundf(shownG())); locName = lb; locPrice = pr; locConf = pendConf / 1000.0f;
@@ -799,8 +919,8 @@ void sendResult() {
     return;
   }
   resultPending = false;
-  JsonDocument d; d["session"] = pendSession; d["label"] = (pendIdx >= 0 && pendIdx < NCLS) ? kNames[pendIdx] : "?";
-  d["confidence"] = pendConf / 1000.0; d["margin"] = pendMargin / 1000.0; d["model_sha256"] = MODEL_SHA256;
+  JsonDocument d; d["session"] = pendSession; d["label"] = labelOf(pendIdx);
+  d["confidence"] = pendConf / 1000.0; d["margin"] = pendMargin / 1000.0; d["model_sha256"] = modelSha();
   addDiagJson(d, pendSnap);
   String body; serializeJson(d, body); String out;
   unsigned long tPost = millis();
@@ -808,7 +928,6 @@ void sendResult() {
   flog('I', "scale", "PERF post snap=%d recognition=%lu ms http=%d", pendSnap, millis() - tPost, code);
   onRecognitionReply(code, out, pendSnap);
 }
-unsigned long lastProd = 0;
 void syncPrices() {
   if (!srvOk || millis() < srvFailUntil || (lastProd && millis() - lastProd < 120000) || snapBusy || imgState != IMG_IDLE) return;
   lastProd = millis(); String out; int code = httpCall("GET", "/api/device/products", nullptr, out); if (code != 200) return;
@@ -1030,6 +1149,8 @@ void scrNotSure(const String& reason) {
 }
 void scrPlace() { scrStart(); drawIcon("scale", 36); ctxt(102, 2, ST77XX_WHITE, "Place item"); ctxt(122, 1, cGray, "on the scale"); }
 void scrTeach() { scrStart(); drawIcon("camera", 22); ctxt(84, 2, cGreen, "Teaching"); ctxt(106, 1, ST77XX_WHITE, "Taking photos for"); ctxt(118, 1, ST77XX_WHITE, "the camera model."); ctxt(136, 1, cGray, "Price paused briefly"); }
+void scrUpdate() { scrStart(); drawIcon("scale", 22); ctxt(84, 2, cGreen, "Updating"); ctxt(106, 1, ST77XX_WHITE, "Leave the power on."); idT = "~"; }
+void updUpdate() { String t = String((int)updPct); if (t == idT) return; idT = t; barPct(14, 126, tft.width() - 28, 10, updPct, cGreen); }
 void scrSetup() { scrStart(); drawMark(64, 28, 46, cGreen); tft.drawRGBBitmap((tft.width() - WM_BIG_W) / 2, 70, WM_BIG, WM_BIG_W, WM_BIG_H); ctxt(96, 1, ST77XX_WHITE, "Not paired yet."); ctxt(110, 1, cGray, "Open the app:"); ctxt(122, 1, cGray, "Developer > Install"); }
 void scrCalibrate() { scrStart(); drawIcon("scale", 16); ctxt(80, 2, cGreen, "Calibrate"); ctxt(102, 1, ST77XX_WHITE, "Use the app:"); ctxt(114, 1, ST77XX_WHITE, "Developer > Weight,"); ctxt(126, 1, ST77XX_WHITE, "then a known weight."); }
 void scrError(const String& title, const String& l1, const String& l2) { scrStart(); drawIcon("question", 16); ctxt(80, 2, cRed, title); ctxt(104, 1, ST77XX_WHITE, l1); ctxt(116, 1, cGray, l2); }
@@ -1068,6 +1189,7 @@ void ui() {
   if (millis() - lastUi < 250) return; lastUi = millis();
   int mode; String key, dyn; static unsigned long stableAt = 0; static String lastDyn;
   if (millis() > 6000 && millis() - lastW > 3000) { mode = 8; key = "sensor"; }              // the weight sensor stopped answering
+  else if (updStep && (updStep == 9 || !present)) { mode = 9; key = "update"; }
   else if (!haveNet() && !calibrated) { mode = 0; key = "setup"; }
   else if (!calibrated) { mode = 1; key = "cal"; }
   else if (!autoOn && present) { mode = 7; key = "teach"; }
@@ -1090,12 +1212,14 @@ void ui() {
     else if (mode == 1) scrCalibrate();
     else if (mode == 7) scrTeach();
     else if (mode == 2) scrPlace();
+    else if (mode == 9) scrUpdate();
     else if (mode == 4) scrIdentify();
     else if (mode == 8) scrError("Sensor error", "No reading from the", "weight sensor (HX711)");
     else if (mode == 6) scrNotSure(failShort);
     else if (!srvOk) { scrResult(locName, locName, (float)locG, locPrice, locTotal, (int)lroundf(locConf * 100), true); lastDyn = dyn; }
     else { String id = srvProduct; id.toLowerCase(); id.replace(" ", "-"); scrResult(id, srvName, (float)srvWeightG, srvPrice, srvTotal, srvSource == "manual" ? -1 : (int)lroundf(srvConf * 100), false); lastDyn = dyn; }
   }
+  if (mode == 9) updUpdate();
   if (mode == 4) updIdentify(shownG(), snapTries, linkUp);
   if (mode == 5 && !full && dyn != lastDyn) {                // only the weight / total changed: repaint just those two lines
     lastDyn = dyn;
@@ -1192,6 +1316,8 @@ void loop() {
   sendShot();
   imgLoop();
   deferLoop();
+  updateLoop();
+  confirmFirmware();
   perfLoop();
   warmLoop();
   flushCmdResult();
