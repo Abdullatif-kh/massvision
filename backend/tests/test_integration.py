@@ -39,7 +39,6 @@ def pos():
 def link(shop, monkeypatch):
     from app import integration
     monkeypatch.setattr(integration, "SETTLE", -1)
-    monkeypatch.setattr(integration, "deliver", lambda stop: None)
 
     class Link:
         def __init__(self):

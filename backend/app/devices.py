@@ -504,12 +504,14 @@ def photos_zip(_: dict = Owner):
     """All teaching and collected photos with a labels.csv: the format model/train.py reads."""
     out, listing = io.BytesIO(), io.StringIO()
     sheet = csv.writer(listing)
-    sheet.writerow(["file", "label", "situation", "weight_g", "checked"])
+    sheet.writerow(["file", "label", "situation", "weight_g", "checked", "area"])
+    aims = {s["id"]: live.scale(s["id"]).config["roi"] for s in rows("SELECT id FROM devices WHERE type='scale'")}
+    area = " ".join(map(str, next(iter(aims.values())))) if len(set(map(tuple, aims.values()))) == 1 else ""      # the part of the picture the model looks at
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
         for p in rows("SELECT * FROM photos WHERE kind<>'shot' ORDER BY created"):
             name = f"{p['kind']}/{p['label'] or 'unknown'}/{p['situation'] or 'free'}-{p['id']}.jpg"
             z.writestr(name, bytes(p["jpeg"]))
-            sheet.writerow([name, p["label"], p["situation"], p["weight_g"], "yes" if p["kind"] == "taught" else "no"])
+            sheet.writerow([name, p["label"], p["situation"], p["weight_g"], "yes" if p["kind"] == "taught" else "no", area])
         z.writestr("labels.csv", listing.getvalue())
     return Response(out.getvalue(), media_type="application/zip", headers={"Content-Disposition": "attachment; filename=massvision-photos.zip"})
 

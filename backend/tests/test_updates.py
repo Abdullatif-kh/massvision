@@ -94,3 +94,16 @@ def test_what_was_sold_when(shop, scale):
     out = shop.get("sales/summary?days=7&offset=180")
     (ago, hour, product, grams, value, n), = out["lines"]
     assert (ago, product, grams, value, n) == (0, "tomato", 1000, 6.0, 2) and out["first"]
+
+
+def test_the_file_the_training_writes_is_the_file_the_server_reads(server):
+    """model/model_file.py and app/updates.py describe the same format in two places."""
+    import importlib.util
+    from pathlib import Path
+    from app import updates
+    spec = importlib.util.spec_from_file_location("model_file", Path(__file__).parents[2] / "model" / "model_file.py")
+    writer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(writer)
+    body = b"\0\0\0\0TFL3" + bytes(5000)
+    found = updates.unpack_model(writer.pack(body, ["banana", "dragon-fruit", "other"], 128, .973))
+    assert found["labels"] == ["banana", "dragon-fruit", "other"] and found["accuracy"] == .973 and found["sha"] == hashlib.sha256(body).hexdigest()

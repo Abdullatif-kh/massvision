@@ -15,6 +15,7 @@ PART = r"(?:0|[1-9]\d*)"
 NUMBER = rf"{PART}\.{PART}\.{PART}(?:-[a-zA-Z][a-zA-Z0-9]*\.{PART})?"
 PLACES = {
     "backend/app/config.py": rf'(VERSION = ")({NUMBER})(")',
+    "web/js/demo.js": rf'(const VERSION = ")({NUMBER})(")',
     "firmware/massvision_scale/massvision_scale.ino": rf'(#define FW_VERSION ")({NUMBER})(")',
     "firmware/camera/main/main.cpp": rf'(#define FW_VERSION ")({NUMBER})(")',
 }

@@ -74,8 +74,8 @@ async def guard(request: Request, call_next):
     if response.status_code >= 400 and response.status_code not in (401, 404, 409):
         logbus.add("server", "warn", f"{request.method} {request.url.path} -> {response.status_code} ({(time.time() - started) * 1000:.0f} ms)")
     response.headers.update({"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
-    if request.url.path.startswith("/api/"):
-        response.headers.setdefault("Cache-Control", "no-store")
+    # the page's files are asked for again each time (answer: "not changed"): after an update nobody gets half the old page and half the new one
+    response.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith("/api/") else "no-cache")
     return response
 
 

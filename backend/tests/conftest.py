@@ -24,6 +24,7 @@ def start_server(monkeypatch, folder, **env):
         del sys.modules[name]
     main = importlib.import_module("app.main")
     importlib.import_module("app.auth").HASH_ROUNDS = 1000          # the real number is slow on purpose
+    monkeypatch.setattr(importlib.import_module("app.integration"), "deliver", lambda stop: None)       # the tests send by themselves, not a second sender
     return main
 
 
