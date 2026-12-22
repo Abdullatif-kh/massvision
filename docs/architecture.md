@@ -43,7 +43,7 @@ A scale sends something under 1 KB once a second while in use, and much less whe
 
 The one cost of HTTPS on an ESP32 is the handshake: more than a second. The firmware therefore keeps one connection open and reuses it, and the server is started with `--timeout-keep-alive 75` so it does not hang up in the pauses.
 
-**LoRaWAN** was considered for the link between the boards and rejected: it is made for kilometres at very low data rates, and our boards are 40 cm apart. **ESP-NOW** answers in 3 to 8 ms and needs no router, which also avoids phone hotspots that stop devices from talking to each other.
+**LoRaWAN** was considered for the link between the boards and rejected: it is made for kilometres at very low data rates, and our boards sit in the same scale. **ESP-NOW** answers in 3 to 8 ms and needs no router, which also avoids phone hotspots that stop devices from talking to each other.
 
 ## One sale, message by message
 
@@ -106,11 +106,15 @@ It is worth it with two or more scales, or with unreliable internet. With one sc
 - A public server asks for a setup code before the first account can be created.
 - Photos are kept only for refused or test shots and when the owner turns collection on.
 
-Still open:
+- **The radio between the boards is encrypted** with AES-256-GCM once they are linked (**Developer > Install**, step 2). The browser makes a random key and gives it to both boards over the cable. Each message carries a counter, and after a restart the boards prove to each other that they are live, so a recorded message cannot be played again. ESP-NOW has an encryption of its own, but it does not cover the broadcasts the boards use to find each other on a new Wi-Fi channel. The code is one file, [`secure_link.h`](../firmware/massvision_scale/secure_link.h), tested on a computer by [`secure_link_test.cpp`](../firmware/test/secure_link_test.cpp). Boards that were never linked still work and say "not encrypted" in the app.
+- **Certificates are checked completely**: issuer, name and dates. The scale gets the time from the internet and remembers it, so an expired certificate is refused even right after a start.
 
-- ESP-NOW between the boards is not encrypted. Somebody in radio range could fake a camera answer.
-- The Wi-Fi password and the token lie unencrypted in the ESP32's flash. ESP32 flash encryption would close this.
-- The scale checks a server certificate's issuer and name but not its dates, because it has no clock of its own when it starts.
+What remains is physical access. An ESP32 stores its settings readable, as it comes from the factory: someone who can open the box and read the chip finds the Wi-Fi password, the scale's token and the radio key. What to do about it:
+
+1. Put the scale in a guest Wi-Fi of its own. The password is then worth little.
+2. If a scale is lost, remove it under **Shop > Scales**. Its token stops working at once.
+3. Before giving a scale away, connect it by cable and send `wifi:forget` at 115200 baud (for example in the Arduino serial monitor). It erases the networks, the token and the radio key.
+4. To close it completely, turn on the ESP32's own [flash encryption](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/security/flash-encryption.html). We leave this to you on purpose: it burns fuses inside the chip, **cannot be undone**, and ends installing from the browser.
 
 ## Limits of the design
 

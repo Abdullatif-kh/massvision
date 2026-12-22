@@ -2,7 +2,7 @@
 
 ![Inside of the box](images/device-inside.webp)
 
-The parts list is in the [README](../README.md#build-one). Everything runs at 3.3 V.
+New to this? The [step-by-step guide](../README.md#build-one-step-by-step) explains every wire. This page is the reference. The parts list is in the [README](../README.md#what-you-need). Everything runs at 3.3 V.
 
 ## Wiring
 
@@ -39,7 +39,7 @@ The parts list is in the [README](../README.md#build-one). Everything runs at 3.
 
 1. Screw the load cell between its two plates. The arrow on the bar points down, and nothing but the bar may carry the upper plate.
 2. Cut a round hole in the lid for the plate and a window for the screen. The bowl must not touch the box.
-3. Fix the camera board to the arm, about 30 cm above the bowl, looking straight down.
+3. Fix the camera board to the arm, looking straight down. The height is right when the rim of the bowl just touches the top and bottom of the picture in **Developer > Camera**.
 4. Give each board its own USB cable. The camera board draws the most.
 
 The case is cardboard with printed paper, chosen to save money. Any box works as long as the platform moves freely.

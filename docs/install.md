@@ -1,5 +1,7 @@
 # Installation
 
+New to this? Follow the [step-by-step guide](../README.md#build-one-step-by-step) instead. This page is the reference, with every other way to install and run it.
+
 ## 1. Install the firmware
 
 ### From the browser
@@ -43,7 +45,9 @@ Camera board, with ESP-IDF 5.4.2:
 cd firmware/camera && idf.py set-target esp32s3 && idf.py build flash
 ```
 
-## 2. Pair and calibrate
+## 2. Link, pair and calibrate
+
+In **Developer > Install**, step 2, give both boards the same radio key: press the camera board's button with that board plugged in, then the scale board's. From then on they accept only encrypted messages from each other. If one board is replaced or erased, link both again.
 
 Pairing needs a server (next section). In **Developer > Install**, enter a name, the Wi-Fi (2.4 GHz only) and the server's address, connect the scale board and press **Connect and pair**. The Wi-Fi password goes to the scale through the cable and is not sent to the server. The camera board needs no pairing.
 
@@ -65,9 +69,12 @@ Pair the scale with the laptop's address in your network, such as `http://192.16
 
 ### In the cloud with Docker
 
+Docker is optional. It packs the server, a Postgres database and HTTPS so that one command starts all three on a rented machine. For a laptop, use the way above.
+
 On any machine with Docker and a domain that points to it:
 
 ```bash
+cd deploy
 cp .env.example .env      # fill in the password, setup code and domain
 docker compose --profile https up -d
 ```
@@ -80,9 +87,10 @@ This starts the server, Postgres, and Caddy, which fetches the HTTPS certificate
 
 ### As a gateway
 
-Create a token in the cloud server under **Developer > Install**, put its two lines in `.env` on the shop's computer, and run:
+Create a token in the cloud server under **Developer > Install**, put its two lines in `deploy/.env` on the shop's computer, and run:
 
 ```bash
+cd deploy
 docker compose -f docker-compose.gateway.yml up -d
 ```
 
