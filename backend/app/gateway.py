@@ -65,7 +65,7 @@ def sync(body: Sync, gateway: dict = Depends(gateway_device)):
         live.save_sale({**s.model_dump(), "id": mine + s.id, "scale_id": mine + s.scale_id if s.scale_id else None})
     for sale_id in body.removed:
         live.delete_sale(mine + sale_id)
-    return {"ok": True, "products": [{k: p[k] for k in ("id", "name", "price_kg", "was_kg", "active")} for p in live.catalog().values()]}
+    return {"ok": True, "products": [{k: p[k] for k in ("id", "name", "price_kg", "was_kg", "active", "code")} for p in live.catalog().values()]}
 
 
 # ---------------------------------------------------------------- shop side
@@ -86,8 +86,9 @@ def delivered(waiting: list[dict], products: list[dict]):
         for w in waiting:                                                     # a sale corrected while it was on its way stays in the outbox
             c.execute("DELETE FROM outbox WHERE sale_id=? AND change=?", (w["sale_id"], w["change"]))
         for p in products:
-            c.execute("INSERT INTO products(id,name,price_kg,was_kg,active) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,"
-                      "price_kg=excluded.price_kg,was_kg=excluded.was_kg,active=excluded.active", tuple(p[k] for k in ("id", "name", "price_kg", "was_kg", "active")))
+            c.execute("INSERT INTO products(id,name,price_kg,was_kg,active,code) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,"
+                      "price_kg=excluded.price_kg,was_kg=excluded.was_kg,active=excluded.active,code=excluded.code",
+                      tuple(p.get(k) for k in ("id", "name", "price_kg", "was_kg", "active", "code")))
     live.catalog_changed()
 
 

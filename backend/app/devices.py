@@ -13,7 +13,7 @@ from collections import deque
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from . import auth, config, diag, live, logbus
+from . import auth, diag, live, logbus, updates
 from .auth import fail, owner, scale_device, seller
 from .db import db, get_setting, one, put_setting, rows
 
@@ -49,6 +49,8 @@ class Report(BaseModel):
     tries: int | None = None
     factor: float | None = None
     cam: dict[str, int | None] | None = None
+    cam_fw: str | None = Field(default=None, max_length=40)            # version of the camera board and the start of its model's SHA-256
+    cam_model: str | None = Field(default=None, max_length=64)
     log: list[str] | None = Field(default=None, max_length=40)
 
 
@@ -127,19 +129,21 @@ def report(body: Report, device: dict = Device):
                       (time.time(), scale.id, body.bot_temp, temp, body.rssi, body.heap))
             c.execute("DELETE FROM telemetry WHERE ts<?", (time.time() - 7 * 86400,))
     return {"ok": True, "session": scale.session, "cmd": command, "next_ms": pace, "display": display,
-            "cfg": {"roi": scale.config["roi"], "weigh": scale.config["weigh"], "auto": time.time() > scale.auto_from, "infer": "device", "now": int(time.time())}}
+            "cfg": {"roi": scale.config["roi"], "weigh": scale.config["weigh"], "auto": time.time() > scale.auto_from, "infer": "device", "now": int(time.time()),
+                    "prices": live.prices_mark()}}
 
 
 @router.get("/device/products")
 def device_products(_: dict = Device):
-    """The scale keeps these prices, so it can go on selling when the internet is down."""
-    return [{"id": p["id"], "name": p["name"], "price_kg": p["price_kg"], "active": p["active"]} for p in live.catalog().values()]
+    """The scale keeps these prices, so it can go on selling when the internet is down. Only what the camera can recognise: a shop with
+    hundreds of products would not fit into the memory of the board."""
+    return [{"id": p["id"], "name": p["name"], "price_kg": p["price_kg"], "active": p["active"]} for p in live.catalog().values() if p["id"] in updates.model()["labels"]]
 
 
 @router.post("/device/scale/recognition")
 def result(body: Result, device: dict = Device):
-    if body.model_sha256.lower() != config.MODEL_SHA256:
-        logbus.add("camera", "error", "The camera runs a different model than this server trusts: result refused")
+    if not updates.trusted(body.model_sha256):
+        logbus.add("camera", "error", "The camera runs a different model than this server trusts: result refused. Open Developer > Updates.")
         fail(403, "Camera model checksum mismatch")
     scale = live.scale(device["id"])
     with live.LOCK:
@@ -203,10 +207,10 @@ async def snapshot(request: Request, diag: str, _: dict = Device):
     return {"ok": True}
 
 
-def save_photo(photo_id: str, kind: str, label: str | None, grams: int | None, data: bytes):
+def save_photo(photo_id: str, kind: str, label: str | None, grams: int | None, data: bytes, situation: str | None = None):
     with db() as c:
-        c.execute("INSERT INTO photos(id,created,kind,label,weight_g,jpeg) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET jpeg=excluded.jpeg",
-                  (photo_id, time.time(), kind, label, grams, data))
+        c.execute("INSERT INTO photos(id,created,kind,label,weight_g,jpeg,situation) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET jpeg=excluded.jpeg,"
+                  "label=excluded.label,situation=excluded.situation", (photo_id, time.time(), kind, label, grams, data, situation))
         if kind != "shot" and c.execute("SELECT count(*) AS n FROM photos WHERE kind<>'shot'").fetchone()["n"] >= PHOTOS_KEPT:
             put = "INSERT INTO settings(key,value) VALUES('collect','0') ON CONFLICT(key) DO UPDATE SET value='0'"
             c.execute(put)                                                     # full: stop collecting rather than delete somebody's photos
@@ -444,15 +448,26 @@ def shots_clear(scale_id: str, _: dict = Owner):
 class Teach(BaseModel):
     shot: str
     label: str
+    situation: str = Field(default="", pattern="^[a-z]{0,12}$")          # which step of the guide: plain, turned, bag, dim …
 
 
 class Collect(BaseModel):
     on: bool
 
 
+def teachable() -> list[str]:
+    """What the model knows, then every other product of the shop, then "other": things that are not for sale."""
+    known = [x for x in updates.model()["labels"] if x != "other"]
+    return known + sorted(p["id"] for p in live.catalog().values() if p["active"] and p["id"] not in known and p["id"] != "other") + ["other"]
+
+
 def photo_counts() -> dict:
-    found = {(r["kind"], r["label"]): r["n"] for r in rows("SELECT kind,label,count(*) AS n FROM photos WHERE kind<>'shot' GROUP BY kind,label")}
-    return {"labels": {label: found.get(("taught", label), 0) for label in config.LABELS}, "collect": get_setting("collect", "0") == "1",
+    found, steps = {}, {}
+    for r in rows("SELECT kind,label,situation,count(*) AS n FROM photos WHERE kind<>'shot' GROUP BY kind,label,situation"):
+        found[r["kind"], r["label"]] = found.get((r["kind"], r["label"]), 0) + r["n"]
+        if r["kind"] == "taught" and r["situation"]:
+            steps.setdefault(r["label"], {})[r["situation"]] = r["n"]
+    return {"labels": {label: found.get(("taught", label), 0) for label in teachable()}, "steps": steps, "known": updates.model()["labels"], "collect": get_setting("collect", "0") == "1",
             "collected": sum(n for (kind, _), n in found.items() if kind == "collected"), "limit": PHOTOS_KEPT}
 
 
@@ -469,11 +484,12 @@ def photos_collect(body: Collect, _: dict = Owner):
 
 @router.post("/photos", status_code=201)
 def photo_teach(body: Teach, _: dict = Owner):
-    if body.label not in config.LABELS:
-        fail(422, "Unknown item")
+    if body.label not in teachable():
+        fail(422, "Add this product on the Products page first")
     source = one("SELECT jpeg,weight_g FROM photos WHERE id=? AND kind='shot'", (body.shot,)) or fail(404, "That picture has not arrived yet")
-    save_photo("t" + body.shot, "taught", body.label, source["weight_g"], bytes(source["jpeg"]))
-    return {"id": "t" + body.shot, **photo_counts()}
+    save_photo("t" + body.shot, "taught", body.label, source["weight_g"], bytes(source["jpeg"]), body.situation)
+    seen = one("SELECT mean,std,sharp FROM shots WHERE id=?", (body.shot,)) or {}
+    return {"id": "t" + body.shot, "seen": seen, **photo_counts()}
 
 
 @router.delete("/photos/{photo_id}")
@@ -488,12 +504,12 @@ def photos_zip(_: dict = Owner):
     """All teaching and collected photos with a labels.csv: the format model/train.py reads."""
     out, listing = io.BytesIO(), io.StringIO()
     sheet = csv.writer(listing)
-    sheet.writerow(["file", "label", "weight_g", "checked"])
+    sheet.writerow(["file", "label", "situation", "weight_g", "checked"])
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
         for p in rows("SELECT * FROM photos WHERE kind<>'shot' ORDER BY created"):
-            name = f"{p['kind']}/{p['label'] or 'unknown'}/{p['id']}.jpg"
+            name = f"{p['kind']}/{p['label'] or 'unknown'}/{p['situation'] or 'free'}-{p['id']}.jpg"
             z.writestr(name, bytes(p["jpeg"]))
-            sheet.writerow([name, p["label"], p["weight_g"], "yes" if p["kind"] == "taught" else "no"])
+            sheet.writerow([name, p["label"], p["situation"], p["weight_g"], "yes" if p["kind"] == "taught" else "no"])
         z.writestr("labels.csv", listing.getvalue())
     return Response(out.getvalue(), media_type="application/zip", headers={"Content-Disposition": "attachment; filename=massvision-photos.zip"})
 

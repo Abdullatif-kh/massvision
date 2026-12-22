@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, devices, gateway, live, logbus, shop
+from . import backup, config, db, devices, gateway, integration, live, logbus, shop, updates
 
 
 def watch(stop: threading.Event):
@@ -35,9 +35,8 @@ async def lifespan(_: FastAPI):
     db.initialize()
     logbus.setup(config.DATA_DIR)
     stop = threading.Event()
-    workers = [threading.Thread(target=watch, args=(stop,), daemon=True)]
-    if config.UPSTREAM_URL:
-        workers.append(threading.Thread(target=gateway.uplink, args=(stop,), daemon=True))
+    jobs = [watch, backup.keep_copies, gateway.uplink if config.UPSTREAM_URL else integration.deliver]
+    workers = [threading.Thread(target=job, args=(stop,), daemon=True) for job in jobs]
     for w in workers:
         w.start()
     logbus.add("server", "info", "MassVision started" + (" as a gateway" if config.UPSTREAM_URL else ""))
@@ -48,7 +47,11 @@ async def lifespan(_: FastAPI):
     db.close()
 
 
-app = FastAPI(title="MassVision", version="2.1.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+app = FastAPI(title="MassVision", version=config.VERSION, lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+app.include_router(integration.api)
+app.include_router(integration.router)
+app.include_router(backup.router)
+app.include_router(updates.router)
 app.include_router(shop.router)
 app.include_router(devices.router)
 app.include_router(gateway.router)

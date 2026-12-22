@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+VERSION = "2.1.0"                          # set by tools/version.py
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "web"
 DATA_DIR = Path(os.getenv("MASSVISION_DATA_DIR", ROOT / "data"))            # SQLite file and logs; never committed

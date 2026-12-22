@@ -68,12 +68,13 @@ def test_lifting_and_putting_back_is_one_sale(shop, scale):
     assert len(shop.get("sales")) == 2
 
 
-def test_new_price_changes_the_screen_but_not_old_sales(shop, scale):
+def test_a_new_price_counts_from_the_next_item(shop, scale):
     scale.weigh("apple", 500)
     apple = next(p for p in shop.get("products") if p["id"] == "apple")
     shop.call("PATCH", "products/apple", {"version": apple["version"], "price_kg": "12.00"})
-    assert scale.report(500)["display"]["price_kg"] == "12.00"
-    assert shop.get("sales")[0]["price_kg"] == "9.00"
+    assert scale.report(500)["display"]["price_kg"] == "9.00"                                 # the item on the scale is already sold: screen and books agree
+    assert scale.weigh("apple", 800)["display"]["price_kg"] == "12.00"
+    assert shop.get("sales")[-1]["price_kg"] == "9.00"
 
 
 def test_a_basket_becomes_one_receipt(shop, scale):

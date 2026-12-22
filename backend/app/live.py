@@ -6,10 +6,11 @@ import json
 import secrets
 import threading
 import time
+import zlib
 from collections import deque
 from decimal import ROUND_HALF_UP, Decimal
 
-from . import diag, logbus
+from . import config, diag, logbus
 from .db import db, one, rows
 
 LOCK = threading.RLock()
@@ -20,7 +21,7 @@ FAST_CONF, FAST_MARGIN = .85, .50           # a very sure first answer is accept
 PHOTO_PAUSE = 45              # automatic recognition waits this long after a test or teaching photo
 DEFAULT_CONFIG = {"roi": [320, 240, 480], "weigh": "fast", "samples": []}   # the middle square of the 640x480 picture
 STATUS = ("cal", "raw", "delta", "range8", "thr", "stab", "present", "state", "up", "heap", "fw", "ip", "ssid", "nets", "tries", "factor",
-          "grams", "stable", "link", "ch", "rssi", "bot_temp")
+          "grams", "stable", "link", "ch", "rssi", "bot_temp", "cam_fw", "cam_model")
 
 
 NO_CAMERA = {"code": "camera_link", "text": "The camera board does not answer.",
@@ -53,7 +54,7 @@ class Scale:
 
     # ---- state
     def online(self) -> bool:
-        return time.time() - self.seen < OFFLINE_AFTER + (10 if self.inflight else 0)
+        return time.time() - self.seen < OFFLINE_AFTER + (0 if not self.inflight else 240 if self.inflight["op"] == "update" else 10)
 
     def clear(self):
         self.product = self.confidence = self.source = self.problem = None
@@ -95,7 +96,9 @@ class Scale:
         item = catalog().get(self.product) if online and self.product else None
         if item and item["active"]:
             out["product"] = {"id": item["id"], "name": item["name"], "price_kg": item["price_kg"], "was_kg": item["was_kg"],
-                              "total": amount(item["price_kg"], self.grams), "confidence": self.confidence, "source": self.source}
+                              "total": amount(item["price_kg"], self.grams), "confidence": self.confidence, "source": self.source, "code": item["code"]}
+            if out["sale"] and self.sale["price_kg"] != item["price_kg"]:              # the price changed while the item was lying here: this sale keeps its price
+                out["product"].update(price_kg=self.sale["price_kg"], was_kg=None, total=amount(self.sale["price_kg"], self.grams))
         return out
 
     def display(self) -> dict:
@@ -135,7 +138,7 @@ class Scale:
             old = last["id"]
         sale_id = save_sale({"id": old or "sale-" + secrets.token_hex(8), "product_id": item["id"], "product_name": item["name"], "weight_g": self.grams,
                              "price_kg": item["price_kg"], "total": total, "created": last["created"] if old else now, "source": self.source, "scale_id": self.id})
-        self.sale = {"id": sale_id, "session": self.session, "product": item["id"], "grams": self.grams, "t": now, "created": last["created"] if old else now}
+        self.sale = {"id": sale_id, "session": self.session, "product": item["id"], "price_kg": item["price_kg"], "grams": self.grams, "t": now, "created": last["created"] if old else now}
 
     def paid(self) -> bool:
         return bool(self.sale and self.sale.get("paid") and self.sale["session"] == self.session)
@@ -186,13 +189,22 @@ def scale(device_id: str) -> Scale:
 
 # ---------------------------------------------------------------- products and sales
 _catalog: dict | None = None
+_prices_mark = 0
 
 
 def catalog() -> dict[str, dict]:
-    global _catalog
+    global _catalog, _prices_mark
     if _catalog is None:
-        _catalog = {p["id"]: p for p in rows("SELECT * FROM products")}
+        found = {p["id"]: p for p in rows("SELECT * FROM products")}
+        _prices_mark = zlib.crc32("".join(f"{p['id']}={p['price_kg']}{p['active']};" for p in sorted(found.values(), key=lambda p: p["id"])).encode())
+        _catalog = found
     return _catalog
+
+
+def prices_mark() -> int:
+    """Changes when a price changes. The scale compares it with every report and fetches its offline price list again at once."""
+    catalog()
+    return _prices_mark
 
 
 def catalog_changed():
@@ -212,6 +224,17 @@ def _queue_upstream(c, sale_id: str):
     c.execute("INSERT INTO outbox(sale_id,change) VALUES(?,1) ON CONFLICT(sale_id) DO UPDATE SET change=outbox.change+1", (sale_id,))
 
 
+def note_event(c, kind: str, object_id: str, origin: str | None = None):
+    """Notes that a sale, receipt or product changed, for the sales programs that are connected (integration.py). One line per object: when it
+    changes again the line moves to the end, so a program always gets the latest state, once."""
+    if config.UPSTREAM_URL or not c.execute("SELECT 1 FROM connections LIMIT 1").fetchone():
+        return
+    c.execute("INSERT INTO settings(key,value) VALUES('event_seq','1') ON CONFLICT(key) DO UPDATE SET value=CAST(CAST(settings.value AS BIGINT)+1 AS TEXT)")
+    seq = int(c.execute("SELECT value FROM settings WHERE key='event_seq'").fetchone()["value"])        # the line above holds the row, so numbers never overtake
+    c.execute("INSERT INTO events(kind,object_id,seq,created,origin) VALUES(?,?,?,?,?) ON CONFLICT(kind,object_id) DO UPDATE SET "
+              "seq=excluded.seq,created=excluded.created,origin=excluded.origin", (kind, object_id, seq, time.time(), origin))
+
+
 SALE_FIELDS = ("id", "product_id", "product_name", "weight_g", "price_kg", "total", "created", "source", "scale_id")
 
 
@@ -225,6 +248,7 @@ def save_sale(sale: dict) -> str:
                   + ",".join(f"{f}=excluded.{f}" for f in SALE_FIELDS[1:]), tuple(sale[f] for f in SALE_FIELDS))
         _stock(c, sale["product_id"], -sale["weight_g"])
         _queue_upstream(c, sale["id"])
+        note_event(c, "sale", sale["id"])
     catalog_changed()
     return sale["id"]
 
@@ -237,5 +261,6 @@ def delete_sale(sale_id: str) -> bool:
         _stock(c, old["product_id"], old["weight_g"])
         c.execute("DELETE FROM sales WHERE id=?", (sale_id,))
         _queue_upstream(c, sale_id)
+        note_event(c, "sale", sale_id)
     catalog_changed()
     return True

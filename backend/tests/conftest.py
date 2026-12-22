@@ -79,7 +79,7 @@ def server(tmp_path, monkeypatch):
     if url:
         from app import db
         with db.db() as c:
-            for table in ("users", "sessions", "settings", "devices", "products", "sales", "receipts", "shots", "photos", "telemetry", "outbox"):
+            for table in ("users", "sessions", "settings", "devices", "products", "sales", "receipts", "shots", "photos", "telemetry", "outbox", "connections", "events", "files"):
                 c.execute(f"DROP TABLE IF EXISTS {table}")
     with TestClient(main.app) as client:
         yield client

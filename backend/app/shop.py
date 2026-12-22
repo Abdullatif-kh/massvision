@@ -110,6 +110,7 @@ def shop_save(body: Shop, _: dict = Owner):
 class NewProduct(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     price_kg: str
+    code: str = Field(default="", max_length=30)               # the product's number in the shop's sales program
 
 
 class ProductChange(BaseModel):
@@ -118,6 +119,7 @@ class ProductChange(BaseModel):
     price_kg: str | None = None
     offer_kg: str | None = None               # a lower price for now; "" ends the offer
     active: bool | None = None
+    code: str | None = Field(default=None, max_length=30)
     stock_g: int | None = Field(default=None, ge=-1, le=100_000_000)         # -1 = stop counting stock
     low_g: int | None = Field(default=None, ge=0, le=100_000_000)
 
@@ -130,6 +132,16 @@ def price(text: str) -> str:
     except InvalidOperation:
         pass
     fail(422, "A price is a positive number with at most 2 decimals")
+
+
+def clean_code(c, code: str, key: str = "") -> str | None:
+    code = code.strip()
+    if not code:
+        return None
+    other = c.execute("SELECT name FROM products WHERE code=? AND id<>?", (code, key)).fetchone()
+    if other:
+        fail(409, f"{other['name']} already has the code {code}")
+    return code
 
 
 def prices_are_local():
@@ -151,7 +163,9 @@ def product_add(body: NewProduct, _: dict = Owner):
     with db() as c:
         if c.execute("SELECT 1 FROM products WHERE id=?", (key,)).fetchone():
             fail(409, "That product already exists")
-        c.execute("INSERT INTO products(id,name,price_kg) VALUES(?,?,?)", (key, body.name.strip(), price(body.price_kg)))
+        code = clean_code(c, body.code)
+        c.execute("INSERT INTO products(id,name,price_kg,code) VALUES(?,?,?,?)", (key, body.name.strip(), price(body.price_kg), code))
+        live.note_event(c, "product", key)
     live.catalog_changed()
     return {"id": key}
 
@@ -163,6 +177,7 @@ def product_change(key: str, body: ProductChange, _: dict = Owner):
     new = {}
     if body.name is not None: new["name"] = body.name.strip()
     if body.active is not None: new["active"] = int(body.active)
+    if body.code is not None: new["code"] = body.code
     if body.low_g is not None: new["low_g"] = body.low_g
     if body.stock_g is not None: new["stock_g"] = None if body.stock_g < 0 else body.stock_g
     if body.price_kg is not None: new.update(price_kg=price(body.price_kg), was_kg=None)
@@ -173,6 +188,10 @@ def product_change(key: str, body: ProductChange, _: dict = Owner):
         new.update(price_kg=offer, was_kg=normal)
     if new:
         with db() as c:
+            if "code" in new:
+                new["code"] = clean_code(c, body.code, key)
+            if body.name or body.price_kg or body.offer_kg is not None or body.active is not None:
+                live.note_event(c, "product", key)
             done = c.execute(f"UPDATE products SET {','.join(k + '=?' for k in new)},version=version+1 WHERE id=? AND version=?",
                              (*new.values(), key, body.version))
             if done.rowcount != 1:
@@ -185,6 +204,21 @@ def product_change(key: str, body: ProductChange, _: dict = Owner):
 @router.get("/sales")
 def sales(since: float = 0, until: float = 4e9, limit: int = 1000, _: dict = Seller):
     return rows("SELECT * FROM sales WHERE created>=? AND created<? ORDER BY created DESC LIMIT ?", (since, until, min(max(limit, 1), 10_000)))
+
+
+@router.get("/sales/summary")
+def sales_summary(days: int = 56, offset: int = 0, _: dict = Seller):
+    """Sold per day, hour and product, for the Insights page. `offset`: minutes between UTC and the shop's clock.
+    Each line: [days ago (0 = today), hour, product id, grams, SAR, number of sales]."""
+    offset = min(max(offset, -840), 840) * 60
+    today = int((time.time() + offset) // 86400)
+    sums: dict[tuple, list] = {}
+    for s in rows("SELECT created,product_id,weight_g,total FROM sales WHERE created>=?", ((today - min(max(days, 1), 400) + 1) * 86400 - offset,)):
+        day, second = divmod(int(s["created"] + offset), 86400)
+        line = sums.setdefault((today - day, second // 3600, s["product_id"]), [0, Decimal(0), 0])
+        line[0] += s["weight_g"]; line[1] += Decimal(s["total"]); line[2] += 1
+    return {"lines": [[*key, grams, float(value), n] for key, (grams, value, n) in sums.items()],
+            "first": (one("SELECT min(created) AS t FROM sales") or {}).get("t")}
 
 
 @router.delete("/sales/{sale_id}")
@@ -268,6 +302,7 @@ def basket_pay(scale_id: str, body: Payment, user: dict = Seller):
                       (receipt["id"], number, receipt["created"], body.payment, receipt["total"], scale_id, user["username"]))
             for item in items:
                 c.execute("UPDATE sales SET receipt_id=? WHERE id=?", (receipt["id"], item["id"]))
+            live.note_event(c, "receipt", receipt["id"])
         close_basket(scale)
         if scale.sale:
             scale.sale["paid"] = True                                         # still on the platform, but no longer open to corrections
