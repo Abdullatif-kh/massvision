@@ -8,6 +8,12 @@
 //                     LOG:<text>   (one-line events for the app's live log)
 //   scale -> camera : IMG?:<id> (send me the last picture)  DIAG?:<id> (repeat the statistics)  K:<id&0xFF>:<seq> (chunk received)
 //   camera -> scale : IMG:<id>:<len>:<w>:<h>:<chunks>:<camMs>  then chunks 0xD1,<id&0xFF>,<seq lo>,<seq hi>,<=200 bytes ; IMGDONE:<id> | NOIMG:<id>
+// Which model runs here (the scale takes the names from this, so a new model needs no new scale firmware):
+//   scale -> camera : INFO?      camera -> scale : MODEL:<number of names>:<firmware>:<sha256 of the model>   LBL:<i>:<name>
+//   RES ends with the first four digits of that sha256, so a result is never read with the names of another model.
+// Update over the air, ordered by the server and passed on by the scale. This board joins the Wi-Fi only for the download:
+//   scale -> camera : UN:<wifi name>\n<password>   UF:<camera|model>:<bytes>:<sha256>   UG:<ticket>:<server>
+//   camera -> scale : UPD:start   UPD:p:<percent>   UPD:ok   UPD:fail:<why>
 // The camera is powered only for the shot (init -> 3 warm-up frames -> grab -> deinit), then the model runs.
 // The picture is rotated 180 degrees before classification because the board is mounted upside down.
 #include <algorithm>
@@ -39,9 +45,14 @@
 #include "camera_pins.h"
 #include "model_manifest.h"
 #include "classes.h"
-#define FW_VERSION "2.1.0"                          // set by tools/version.py
+#define FW_VERSION "2.2.0"                          // set by tools/version.py
 #include "secure_link.h"
 #include "esp_random.h"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
+#include "mbedtls/sha256.h"
 #include "freertos/semphr.h"
 #if CAMERA_GPIO_VERIFIED != 1
 #error "Verify exact OV5640 camera schematic first"
@@ -51,6 +62,13 @@ static const char *TAG = "freshscale-camera";
 static tflite::MicroInterpreter *net = nullptr;
 static uint8_t *arena = nullptr;
 static constexpr size_t kArenaBytes = 4 * 1024 * 1024;
+static constexpr int kMostClasses = 24, kModelHeader = 1024;
+static int classCount = kClassCount;                      // of the model that runs: the built-in one, or your own from the "model" partition
+static char className[kMostClasses][64];
+static char modelSha[65] = FRESHSCALE_MODEL_SHA256;
+static volatile bool infoReq = false, updateReq = false;
+static bool confirmed = false;                            // this firmware has reached the scale: keep it
+static struct { char ssid[33], pass[65], kind[8], sha[65], ticket[40], server[128]; volatile int size; volatile int have; } upd;
 static temperature_sensor_handle_t tsens = nullptr;
 
 static uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -103,7 +121,7 @@ static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int le
     if (r != SecureLink::MESSAGE) return;
     data = text; len = (int)n;
   }
-  char buf[64]; int n = len < 63 ? len : 63; memcpy(buf, data, n); buf[n] = 0;
+  static char buf[SecureLink::kMaxPacket + 1]; int n = len < (int)SecureLink::kMaxPacket ? len : (int)SecureLink::kMaxPacket; memcpy(buf, data, n); buf[n] = 0;
   if (!strncmp(buf, "HB:", 3)) {
     const char *pc = strchr(buf + 3, ':'); int hc = pc ? atoi(pc + 1) : 0;
     if (hc >= 1 && hc <= 13) hbCh = hc;
@@ -113,6 +131,15 @@ static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int le
   else if (!strncmp(buf, "ROI:", 4)) {
     int a = 0, b = 0, c = 0;
     if (sscanf(buf + 4, "%d:%d:%d", &a, &b, &c) == 3 && c >= 64 && c <= 480 && a >= 0 && a <= 640 && b >= 0 && b <= 480) { nRoiCx = a; nRoiCy = b; nRoiSz = c; roiNew = true; }
+  }
+  else if (!strcmp(buf, "INFO?")) infoReq = true;
+  else if (buf[0] == 'U' && buf[2] == ':' && secure.on() && !updateReq) {      // the Wi-Fi password is among these: only over the encrypted link
+    char *rest = nullptr;
+    if (buf[1] == 'N' && (rest = strchr(buf + 3, '\n'))) { *rest = 0; snprintf(upd.ssid, sizeof(upd.ssid), "%.32s", buf + 3); snprintf(upd.pass, sizeof(upd.pass), "%.64s", rest + 1); upd.have = upd.have | 1; }
+    else if (buf[1] == 'F') { int size = 0; if (sscanf(buf + 3, "%7[a-z]:%d:%64[0-9a-f]", upd.kind, &size, upd.sha) == 3 && size > 0) { upd.size = size; upd.have = upd.have | 2; } }
+    else if (buf[1] == 'G' && (rest = strchr(buf + 3, ':')) && upd.have == 3) {
+      *rest = 0; snprintf(upd.ticket, sizeof(upd.ticket), "%.39s", buf + 3); snprintf(upd.server, sizeof(upd.server), "%.127s", rest + 1); updateReq = true;
+    }
   }
   else if (!strncmp(buf, "WARM:", 5)) warmReq = true;
   else if (!strncmp(buf, "COOL:", 5)) coolReq = true;
@@ -124,7 +151,7 @@ static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int le
     if (busy) return;
     if (id == lastId) {                       // scale repeated an old request: answer again from memory
       diagReqId = id; diagReq = true;
-      if (lastOk) nowSend("RES:%d:%d:%d:%d", id, lastIdx, lastConf, lastMargin); else nowSend("FAIL:%d:earlier", id);
+      if (lastOk) nowSend("RES:%d:%d:%d:%d:%.4s", id, lastIdx, lastConf, lastMargin, modelSha); else nowSend("FAIL:%d:earlier", id);
     } else if (!pending) { const char *pq = strchr(buf + 5, ':'); pendMode = pq ? atoi(pq + 1) : 0; pendId = id; pending = true; }
   }
 }
@@ -207,21 +234,50 @@ static int camera_settle() {
   }
   return i + 1;
 }
+// Your own model, if there is one: a 1024-byte header (see backend/app/updates.py) and the .tflite behind it. Read where it lies, not copied.
+static const uint8_t *own_model() {
+  const esp_partition_t *part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x40, "model");
+  static uint8_t head[kModelHeader];
+  if (!part || esp_partition_read(part, 0, head, sizeof(head)) != ESP_OK || memcmp(head, "MVM1", 4)) return nullptr;
+  uint32_t count, length; memcpy(&count, head + 4, 4); memcpy(&length, head + 8, 4);
+  if (count < 2 || count > kMostClasses || length < 1000 || length > part->size - kModelHeader) return nullptr;
+  const void *at = nullptr; esp_partition_mmap_handle_t handle;
+  if (esp_partition_mmap(part, 0, kModelHeader + length, ESP_PARTITION_MMAP_DATA, &at, &handle) != ESP_OK) return nullptr;
+  uint8_t sum[32]; mbedtls_sha256((const uint8_t *)at + kModelHeader, length, sum, 0);
+  if (memcmp(sum, head + 16, 32)) { esp_partition_munmap(handle); ESP_LOGE(TAG, "the stored model is damaged: using the built-in one"); return nullptr; }
+  head[511] = 0; int i = 0;
+  for (char *save = nullptr, *name = strtok_r((char *)head + 64, ",", &save); name && i < (int)count; name = strtok_r(nullptr, ",", &save)) snprintf(className[i++], sizeof(className[0]), "%s", name);
+  if (i != (int)count) { esp_partition_munmap(handle); return nullptr; }
+  classCount = i; for (int k = 0; k < 32; k++) snprintf(modelSha + 2 * k, 3, "%02x", sum[k]);
+  return (const uint8_t *)at + kModelHeader;
+}
+static bool net_open(const uint8_t *data);
 static bool net_start() {
-  const tflite::Model *model = tflite::GetModel(_binary_model_tflite_start);
-  if (model->version() != TFLITE_SCHEMA_VERSION) return false;
-  arena = (uint8_t *)heap_caps_malloc(kArenaBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  arena = (uint8_t *)heap_caps_aligned_alloc(16, kArenaBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   if (!arena) { ESP_LOGE(TAG, "Insufficient PSRAM"); return false; }
+  const uint8_t *own = own_model();
+  if (own && net_open(own)) return true;
+  if (own) ESP_LOGE(TAG, "your own model does not fit this firmware: using the built-in one");
+  classCount = kClassCount; strcpy(modelSha, FRESHSCALE_MODEL_SHA256);
+  for (int i = 0; i < kClassCount; i++) snprintf(className[i], sizeof(className[0]), "%s", kClasses[i]);
+  return net_open(_binary_model_tflite_start);
+}
+static bool net_open(const uint8_t *data) {
+  const tflite::Model *model = tflite::GetModel(data);
+  if (model->version() != TFLITE_SCHEMA_VERSION) return false;
   static tflite::MicroMutableOpResolver<20> resolver;       // ops used by the exported classifier (+ common extras)
+  static bool filled = false;
+  if (!filled) { filled = true;
   resolver.AddConv2D(); resolver.AddDepthwiseConv2D(); resolver.AddFullyConnected(); resolver.AddMaxPool2D(); resolver.AddAveragePool2D();
   resolver.AddMean(); resolver.AddReshape(); resolver.AddSoftmax(); resolver.AddQuantize(); resolver.AddDequantize(); resolver.AddAdd();
   resolver.AddMul(); resolver.AddPad(); resolver.AddRelu(); resolver.AddRelu6(); resolver.AddLogistic(); resolver.AddSqueeze(); resolver.AddConcatenation();
-  static tflite::MicroInterpreter micro(model, resolver, arena, kArenaBytes);
-  net = &micro;
+  }
+  delete net;
+  net = new tflite::MicroInterpreter(model, resolver, arena, kArenaBytes);
   if (net->AllocateTensors() != kTfLiteOk) return false;
   const TfLiteTensor *in = net->input(0), *out = net->output(0);
   if (in->type != kTfLiteInt8 || out->type != kTfLiteInt8 || in->dims->size != 4 || in->dims->data[0] != 1 || in->dims->data[3] != 3 ||
-      out->dims->data[out->dims->size - 1] != kClassCount) return false;
+      out->dims->data[out->dims->size - 1] != classCount) return false;
   ESP_LOGI(TAG, "INT8 model ready, tensor arena used %u bytes", (unsigned)net->arena_used_bytes());
   return true;
 }
@@ -341,7 +397,7 @@ static bool shoot_and_classify(int id, int mode, int &idx, int &confPm, int &mar
   dg.inferMs = (int)((esp_timer_get_time() - began) / 1000); tm.invoke = dg.inferMs;
   ESP_LOGI(TAG, "inference %d ms", dg.inferMs);
   const TfLiteTensor *output = net->output(0);
-  float p[kClassCount], peak = -1.e9f, total = 0;
+  float p[kMostClasses], peak = -1.e9f, total = 0;
   for (int i = 0; i < kClassCount; i++) { p[i] = (output->data.int8[i] - output->params.zero_point) * output->params.scale; peak = std::max(peak, p[i]); }
   for (int i = 0; i < kClassCount; i++) { p[i] = expf(p[i] - peak); total += p[i]; }
   int top = -1, runner = -1, third = -1;
@@ -355,7 +411,7 @@ static bool shoot_and_classify(int id, int mode, int &idx, int &confPm, int &mar
   const int order[3] = {top, runner, third};
   for (int k = 0; k < 3; k++) if (order[k] >= 0) { dg.idx[k] = order[k]; dg.conf[k] = (int)lroundf(p[order[k]] * 1000); }
   idx = top; confPm = (int)lroundf(p[top] * 1000); marginPm = (int)lroundf((p[top] - p[runner]) * 1000);
-  ESP_LOGW(TAG, "-> %s %d permille (margin %d) | brightness %d contrast %d sharpness %d", kClasses[top], confPm, marginPm, dg.mean, dg.std, dg.sharp);
+  ESP_LOGW(TAG, "-> %s %d permille (margin %d) | brightness %d contrast %d sharpness %d", className[top], confPm, marginPm, dg.mean, dg.std, dg.sharp);
   return true;
 }
 static void do_capture(int id) {
@@ -367,7 +423,7 @@ static void do_capture(int id) {
   if (shoot_and_classify(id, mode, idx, c, m, why)) {
     lastOk = true; lastIdx = idx; lastConf = c; lastMargin = m;
     send_diag(id);                                    // statistics first, then the result (the scale waits briefly for both)
-    nowSend("RES:%d:%d:%d:%d", id, idx, c, m);
+    nowSend("RES:%d:%d:%d:%d:%.4s", id, idx, c, m, modelSha);
     vTaskDelay(2); send_diag(id);                     // a second copy in case the first was lost on the air
   } else {
     send_diag(id);
@@ -378,6 +434,71 @@ static void do_capture(int id) {
   nowSend("LOG:snap %d %s in %d ms (brightness %d, contrast %d, sharpness %d)", id, lastOk ? "ok" : why, (int)(ms() - t0), dg.mean, dg.std, dg.sharp);
   ESP_LOGW(TAG, "snap %d %s in %lld ms", id, lastOk ? "OK" : why, (long long)(ms() - t0));
   busy = false;
+}
+
+static void send_info() {
+  nowSend("MODEL:%d:%s:%s", classCount, FW_VERSION, modelSha);
+  for (int i = 0; i < classCount; i++) { vTaskDelay(pdMS_TO_TICKS(6)); nowSend("LBL:%d:%s", i, className[i]); }
+}
+
+// ---- update over the air --------------------------------------------------------------------------------------------------------------
+// The file is only used when its SHA-256 is the one that came over the encrypted link. Firmware goes to the free half of the flash; a model
+// goes to its own place, and its first block is written last, so a download that stops half-way leaves no valid model behind.
+static volatile bool gotIp = false;
+static void on_ip(void *, esp_event_base_t, int32_t, void *) { gotIp = true; }
+static const char *download() {
+  const bool firmware = !strcmp(upd.kind, "camera");
+  const esp_partition_t *to = firmware ? esp_ota_get_next_update_partition(nullptr) : esp_partition_find_first(ESP_PARTITION_TYPE_DATA, (esp_partition_subtype_t)0x40, "model");
+  if (!to || upd.size > (int)to->size || upd.size < kModelHeader) return "The camera board has no room for this file. Install its firmware once with the cable";
+  static bool listening = false; if (!listening) { listening = true; esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_ip, nullptr); }
+  wifi_config_t wifi{}; memcpy(wifi.sta.ssid, upd.ssid, strlen(upd.ssid)); memcpy(wifi.sta.password, upd.pass, strlen(upd.pass));
+  gotIp = false; esp_wifi_set_ps(WIFI_PS_NONE); esp_wifi_set_max_tx_power(74);
+  if (esp_wifi_set_config(WIFI_IF_STA, &wifi) != ESP_OK) return "The Wi-Fi settings are not valid";
+  for (int tries = 0; tries < 4 && !gotIp; tries++) { esp_wifi_connect(); for (int i = 0; i < 80 && !gotIp; i++) vTaskDelay(pdMS_TO_TICKS(100)); }
+  if (!gotIp) return "The camera board could not join the Wi-Fi";
+  const std::string url = std::string(upd.server) + "/api/device/update/" + upd.ticket;
+  esp_http_client_config_t cfg{}; cfg.url = url.c_str(); cfg.timeout_ms = 15000; cfg.crt_bundle_attach = esp_crt_bundle_attach; cfg.buffer_size = 4096;
+  esp_http_client_handle_t http = esp_http_client_init(&cfg);
+  if (!http) return "The server address is not valid";
+  const char *why = nullptr; esp_ota_handle_t ota = 0; static uint8_t part[4096], first[4096]; mbedtls_sha256_context sum; mbedtls_sha256_init(&sum); mbedtls_sha256_starts(&sum, 0);
+  int done = 0, shown = -5;
+  if (esp_http_client_open(http, 0) != ESP_OK) why = "The camera board could not reach the server";
+  else if (esp_http_client_fetch_headers(http) != upd.size || esp_http_client_get_status_code(http) != 200) why = "The server did not send the file";
+  else if (firmware ? esp_ota_begin(to, upd.size, &ota) != ESP_OK : esp_partition_erase_range(to, 0, (upd.size + 4095) & ~4095) != ESP_OK) why = "The memory of the camera board could not be prepared";
+  while (!why && done < upd.size) {
+    int n = 0; const int want = std::min((int)sizeof(part), (int)upd.size - done);
+    while (n < want) { const int got = esp_http_client_read(http, (char *)part + n, want - n); if (got <= 0) break; n += got; }
+    if (n < want) { why = "The download stopped half-way"; break; }
+    mbedtls_sha256_update(&sum, part, n);
+    if (firmware) { if (esp_ota_write(ota, part, n) != ESP_OK) why = "Writing to the camera board failed"; }
+    else if (done == 0) memcpy(first, part, n);
+    else if (esp_partition_write(to, done, part, n) != ESP_OK) why = "Writing to the camera board failed";
+    done += n;
+    if (done * 100LL / upd.size >= shown + 5) { shown = (int)(done * 100LL / upd.size); nowSend("UPD:p:%d", shown); }
+    vTaskDelay(1);
+  }
+  esp_http_client_close(http); esp_http_client_cleanup(http);
+  uint8_t digest[32]; char hex[65]; mbedtls_sha256_finish(&sum, digest); mbedtls_sha256_free(&sum);
+  for (int k = 0; k < 32; k++) snprintf(hex + 2 * k, 3, "%02x", digest[k]);
+  if (!why && strcmp(hex, upd.sha)) why = "The file arrived damaged";
+  if (firmware) {
+    if (why) { if (ota) esp_ota_abort(ota); }
+    else if (esp_ota_end(ota) != ESP_OK || esp_ota_set_boot_partition(to) != ESP_OK) why = "This is not a firmware for the camera board";
+  } else if (!why && esp_partition_write(to, 0, first, std::min((int)sizeof(first), (int)upd.size)) != ESP_OK) why = "Writing to the camera board failed";
+  return why;
+}
+static void do_update() {
+  busy = true; cool_down();
+  for (int i = 0; i < 3; i++) { nowSend("UPD:start"); vTaskDelay(pdMS_TO_TICKS(20)); }
+  ESP_LOGW(TAG, "update: %s, %d bytes", upd.kind, (int)upd.size);
+  const char *why = download();
+  esp_wifi_disconnect(); esp_wifi_set_max_tx_power(44);
+  { wifi_config_t none{}; esp_wifi_set_config(WIFI_IF_STA, &none); memset(upd.pass, 0, sizeof(upd.pass)); }        // the password is forgotten again
+  if (hbCh >= 1 && hbCh <= 13) { curCh = hbCh; esp_wifi_set_channel(curCh, WIFI_SECOND_CHAN_NONE); }
+  for (int i = 0; i < 6; i++) { if (why) nowSend("UPD:fail:%s", why); else nowSend("UPD:ok"); vTaskDelay(pdMS_TO_TICKS(150)); }
+  ESP_LOGW(TAG, "update: %s", why ? why : "done, starting again");
+  if (!why) esp_restart();
+  upd.have = 0; updateReq = false; busy = false;
 }
 
 extern "C" void app_main() {
@@ -434,6 +555,12 @@ extern "C" void app_main() {
       nowSend("ROIOK:%d:%d:%d", roiCx, roiCy, roiSz);
     }
     if (healthReq) { healthReq = false; send_health(); }
+    if (infoReq) { infoReq = false; send_info(); }
+    if (updateReq && !pending) do_update();
+    if (!confirmed) {                                 // a new firmware counts only when it hears the scale; otherwise the old one returns
+      if (linkOk) { confirmed = true; esp_ota_mark_app_valid_cancel_rollback(); }
+      else if (ms() > 5 * 60000) { confirmed = true; esp_ota_img_states_t st; if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) esp_ota_mark_app_invalid_rollback_and_reboot(); }
+    }
     hop_loop();
     vTaskDelay(2);
   }
