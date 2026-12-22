@@ -367,6 +367,6 @@ export async function startDemo() {
   log("server", "info", "MassVision started (simulated)");
   useTransport(answer);
   buildShelf(data.items);
-  board.switchOn();
+  board.switchOn(); live.seen = now() + 3;                                 // in the demo the scale counts as connected from the start
   setInterval(() => { if (!document.hidden) { board.think().catch(e => { board.looking = board.sending = board.deciding = false; console.error(e); }); } }, 100);
 }

@@ -159,7 +159,7 @@ const tape = (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let shown = 0, goal = 0, running = false;
   function draw() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = (devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
     if (!w) return;
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -170,7 +170,7 @@ const tape = (() => {
       const x = w / 2 + (i - shown / 10) * STEP, big = i % 10 === 0;
       pen.fillStyle = big ? "#fff" : "#7d8276";
       pen.fillRect(x - 1, 0, 2, big ? 26 : i % 5 === 0 ? 18 : 11);
-      if (big && Math.abs(x - w / 2) > 4) pen.fillText(tr(i < 100 ? i * 10 + " g" : (i / 100).toFixed(1) + " kg"), x, 47);
+      if (big && Math.abs(x - w / 2) > 30) pen.fillText(tr(i < 100 ? i * 10 + " g" : (i / 100).toFixed(1) + " kg"), x, 47);
     }
     pen.fillStyle = "#d8ed28";
     pen.fillRect(w / 2 - 2, 0, 4, h);

@@ -95,7 +95,11 @@ $$(".lang").forEach(b => { if (LANG === "ar") { b.textContent = "English"; b.lan
     await (await import("./demo.js")).startDemo();
     document.body.classList.add("demo");
     $("#demoTag").hidden = false;
-    if (location.pathname.endsWith("/app/")) $(".brand").href = LANG === "ar" ? "../ar/" : "../";       // on the website the logo leads back to the first page
+    if (location.pathname.endsWith("/app/")) {                                                          // on the website: the same bar as on its other pages (site/header.html)
+      const home = LANG === "ar" ? "../ar/" : "../";
+      $(".brand").href = home;
+      $("#nav").prepend(el("a", { class: "site", href: home }, "Home"), el("a", { class: "site", href: home + "try/" }, "Try it"));
+    }
     state.token = "demo";
     return enter();
   }

@@ -73,7 +73,7 @@ export function lineChart(box, series, { min, max, unit, limit, from }) {
 
 // A plain running line for the live weight
 export function sparkline(canvas, values) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1, pen = canvas.getContext("2d");
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = (devicePixelRatio || 1) * (canvas.currentCSSZoom || 1), pen = canvas.getContext("2d");
   if (!w) return;
   canvas.width = w * dpr; canvas.height = h * dpr;
   pen.scale(dpr, dpr);
