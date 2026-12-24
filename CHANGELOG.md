@@ -24,6 +24,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - The demo of the shop app moved to [/app/](https://abdullatif-kh.github.io/massvision/app/). Old links still arrive.
 
 ### Fixed
+- On small phones the app could be pushed sideways, and the language button left the screen on the smallest ones.
 - The demo could sell an item a moment before its weight had settled, so the label and the basket differed by a few grams.
 
 ## [2.2.0] - 2026-12-22

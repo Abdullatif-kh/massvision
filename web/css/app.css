@@ -281,7 +281,7 @@ summary { cursor: pointer; font-weight: 650; min-height: 32px; } details[open] {
   .guesses { grid-column: 1 / -1; margin: 0; min-height: 86px; } .tape { width: calc(100% + 32px); margin: 0 -16px; height: 60px; } .corner { width: 18px; height: 18px; } @keyframes scan { from { transform: translateY(8px); } to { transform: translateY(102px); } }
   .ticket { margin-inline: 10px; min-height: 0; } .ticket.idle .label, .ticket.refused .label { display: none; } .blank { padding: 28px 20px 22px; } .blank p:first-child { font-size: 20px; } .ticket.printed .blank { display: none; }
   .items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } .item span { width: 68px; height: 68px; }
-  #shelfItems { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -16px; padding: 4px 16px 10px; gap: 12px; scrollbar-width: none; } #shelfItems .item { flex: 0 0 78px; scroll-snap-align: center; } #shelfItems::-webkit-scrollbar { display: none; }
+  #shelfItems { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -14px; padding: 4px 14px 10px; gap: 12px; scrollbar-width: none; } #shelfItems .item { flex: 0 0 78px; scroll-snap-align: center; } #shelfItems::-webkit-scrollbar { display: none; }
   .which select { max-width: 132px; }
   .boards { grid-template-columns: minmax(0, 1fr); } .tft { margin-inline: auto; }
   .sale { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 12px; } .sale img, .sale .letter { width: 36px; height: 36px; grid-row: span 2; } .sale .w { grid-row: 2; grid-column: 2; font-size: 16px; color: var(--mute); } .sale > b { grid-row: 1; grid-column: 3; } .sale .linkish, .sale > small { grid-row: 2; grid-column: 3; }
@@ -290,6 +290,8 @@ summary { cursor: pointer; font-weight: 650; min-height: 32px; } details[open] {
   .card, .ink { padding: 16px; } .kpis div { padding: 11px 14px; } .kpis b { font-size: 25px; }
   .live .weight b { font-size: 56px; }
 }
+@media (max-width: 380px) { .which select { max-width: 116px; } }
+@media (max-width: 350px) { .demo-tag { display: none; } .scale { grid-template-columns: 88px minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
 @media print { body > :not(dialog) { display: none !important; } dialog { position: static; width: 76mm !important; padding: 0; max-height: none; overflow: visible; } .noprint { display: none !important; } @page { margin: 4mm; } }
