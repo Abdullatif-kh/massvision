@@ -33,9 +33,9 @@ export function makeScreen(canvas) {
   const middle = (y, size, colour, s) => text(Math.max(0, Math.trunc((W - s.length * 6 * size) / 2)), y, size, colour, s);
   const small = name => name.length <= 10 ? name : name.includes(" ") && name.indexOf(" ") <= 10 ? name.split(" ")[0] : name.slice(0, 9) + ".";
   function mark(cx, y, w, colour) {
-    const h = Math.round(.2 * w), gap = Math.round(.12 * w);
-    [[1, .9], [.7, .6], [.37, .28]].forEach(([top, bottom], i) => {
-      for (let r = 0; r <= h; r++) { const half = Math.trunc((top + (bottom - top) * r / h) * w / 2); rect(cx - half, y + i * (h + gap) + r, half * 2 + 1, 1, colour); }
+    const h = Math.round(.225 * w), gap = Math.round(.092 * w);
+    [[1, .8], [.72, .52], [.44, .24]].forEach(([top, bottom], i) => {
+      for (let r = 0; r < h; r++) { const half = Math.trunc((top + (bottom - top) * r / (h - 1)) * w / 2); rect(cx - half, y + i * (h + gap) + r, half * 2 + 1, 1, colour); }
     });
   }
   function icon(id, y) {

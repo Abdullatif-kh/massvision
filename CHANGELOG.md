@@ -12,6 +12,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - **One bar on every page**: Home, Try it, Station, Sales, Products, Shop and Developer. The first page also shows a picture of each part of the app.
 
 ### Changed
+- **A new logo**: the same three bars, now cut from one cone, with a wider and heavier name. It is on the website, the app, the labels, the icons and the screen of the scale. A scale shows it after its next firmware update.
 - New typeface everywhere, larger text and stronger contrast. Labels and receipts look like thermal prints.
 - Black is now the main colour, on the website and in the app. Lime only marks what matters: the main button, the live number and the page you are on.
 - The first page shows the device, large, on plain black: nothing behind it.

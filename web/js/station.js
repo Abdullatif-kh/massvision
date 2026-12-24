@@ -153,7 +153,7 @@ function showCustomer() {
   $("#customerTotal").textContent = money(basket.total) + " SAR";
 }
 
-// ---- the measuring tape: the weight slides under a fixed lime mark, like the ruler in the MassVision logo
+// ---- the measuring tape: the weight slides under a fixed lime mark, like the ruler printed on the box
 const tape = (() => {
   const canvas = $("#tape"), pen = canvas.getContext("2d"), STEP = 13;                     // pixels per 10 g
   const still = matchMedia("(prefers-reduced-motion: reduce)");

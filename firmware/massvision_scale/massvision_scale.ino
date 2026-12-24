@@ -1089,10 +1089,10 @@ void fillTrap(int cx, int y, int w1, int w2, int h, uint16_t col) {   // a trape
   tft.fillTriangle(cx - w1 / 2, y, cx + w1 / 2, y, cx + w2 / 2, y + h, col);
   tft.fillTriangle(cx - w1 / 2, y, cx + w2 / 2, y + h, cx - w2 / 2, y + h, col);
 }
-void drawMark(int cx, int y, int w, uint16_t col) {                    // the MassVision mark: three stacked trapezoids, height = 0.84 w
-  const float rows[3][2] = {{1.00f, .90f}, {.70f, .60f}, {.37f, .28f}};
-  int h = (int)(0.20f * w + .5f), gap = (int)(0.12f * w + .5f);
-  for (int i = 0; i < 3; i++) fillTrap(cx, y + i * (h + gap), (int)(rows[i][0] * w), (int)(rows[i][1] * w), h, col);
+void drawMark(int cx, int y, int w, uint16_t col) {                    // the MassVision mark: three bars cut from one cone, height = 0.86 w
+  const float rows[3][2] = {{1.00f, .80f}, {.72f, .52f}, {.44f, .24f}};
+  int h = (int)(0.225f * w + .5f), gap = (int)(0.092f * w + .5f);
+  for (int i = 0; i < 3; i++) fillTrap(cx, y + i * (h + gap), (int)(rows[i][0] * w), (int)(rows[i][1] * w), h - 1, col);
 }
 void topBar() {                                          // mark + name on the left, W(i-Fi) S(er)V(er) C(amera) lights on the right
   int W = tft.width();
