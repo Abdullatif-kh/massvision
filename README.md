@@ -2,9 +2,9 @@
 
 **A produce scale that sees what you weigh.** Put a fruit on it and in about a second it knows what it is, weighs it and shows the price. There is no list to search. The neural network runs on the scale itself, on an ESP32-S3, and the owner follows every sale from any network.
 
-### [Try it in your browser](https://abdullatif-kh.github.io/massvision/try/)
+### [Try it in your browser](https://massvision.abdullatifkh.com/try/)
 
-No hardware needed. Choose an item, and the real model recognises it from a real photo. More about the scale is on the [website](https://abdullatif-kh.github.io/massvision/).
+No hardware needed. Choose an item, and the real model recognises it from a real photo. More about the scale is on the [website](https://massvision.abdullatifkh.com/).
 
 ![MassVision: the scale that sees what you weigh](docs/images/cover.webp)
 

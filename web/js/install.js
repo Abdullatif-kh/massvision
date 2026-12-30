@@ -8,6 +8,7 @@ const BOARDS = {
   camera: { name: "Camera board", chip: "ESP32-S3", text: "ESP32-S3 N16R8 with OV5640. Use the USB port marked UART or COM.", baud: 460800, files: [["camera-bootloader.bin", 0x0], ["camera-partitions.bin", 0x8000], ["camera-app.bin", 0x10000], ["camera-start.bin", 0x810000]] },
 };
 const usable = "serial" in navigator;
+const FIRMWARE = document.documentElement.dataset.firmware || "firmware/";                    // a website without the firmware files says where they are
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const openPort = () => navigator.serial.requestPort({ filters: [0x10c4, 0x1a86, 0x303a, 0x0403].map(usbVendorId => ({ usbVendorId })) })          // CP2102, CH340/CH343, Espressif, FTDI
@@ -19,7 +20,7 @@ export async function flash(kind, say) {
   try {
     say("Connecting to the board…", 0);
     const files = await Promise.all(board.files.map(async ([file, address]) => {
-      const r = await fetch("firmware/" + file);
+      const r = await fetch(FIRMWARE + file);
       if (!r.ok) throw Error("The firmware files are missing on this server");
       return { data: new Uint8Array(await r.arrayBuffer()), address };
     }));

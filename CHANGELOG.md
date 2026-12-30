@@ -12,6 +12,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - **One bar on every page**: Home, Try it, Station, Sales, Products, Shop and Developer. The first page also shows a picture of each part of the app.
 
 ### Changed
+- The website has its own address: [massvision.abdullatifkh.com](https://massvision.abdullatifkh.com/). The GitHub address keeps working, and the installation guide does not depend on the new one.
 - **A new logo**: the same three bars, now cut from one cone, with a wider and heavier name. It is on the website, the app, the labels, the icons and the screen of the scale. A scale shows it after its next firmware update.
 - The photos of the device show the new logo on the box. It was added to the pictures: our own box still wears the first print.
 - New typeface everywhere, larger text and stronger contrast. Labels and receipts look like thermal prints.
@@ -21,7 +22,7 @@ New entries go under **Unreleased** until the next release. How to make a releas
 - Sizes follow both the width and the height of the window: every part of the first page fits on one screen, on a phone, a laptop or a large screen.
 - Shorter explanations in Shop, Connect and Developer.
 - The demo is marked with a small "Demo" next to the name instead of a strip across the top, and no longer has its own panel of switches.
-- The demo of the shop app moved to [/app/](https://abdullatif-kh.github.io/massvision/app/). Old links still arrive.
+- The demo of the shop app moved to [/app/](https://massvision.abdullatifkh.com/app/). Old links still arrive.
 
 ### Fixed
 - On small phones the app could be pushed sideways, and the language button left the screen on the smallest ones.

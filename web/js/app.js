@@ -88,7 +88,7 @@ $$(".lang").forEach(b => { if (LANG === "ar") { b.textContent = "English"; b.lan
 
 // ---- start
 (async () => {
-  const wanted = new URLSearchParams(location.search).has("demo") || location.hostname.endsWith("github.io");
+  const wanted = new URLSearchParams(location.search).has("demo") || "demo" in document.documentElement.dataset;                      // tools/build_site.py marks the copy on the website
   const server = !wanted && await fetch("api/health").then(r => r.ok && r.json()).then(j => j?.status === "ok").catch(() => false);
   if (!server) {
     state.demo = true;

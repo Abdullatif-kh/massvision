@@ -1,0 +1,14 @@
+// The website at massvision.abdullatifkh.com: plain files on Cloudflare, with no server code.
+// Every push to main goes online by itself (Workers Builds). By hand, from the main folder:
+//   python tools/build_site.py --firmware-from https://abdullatif-kh.github.io/massvision/app/firmware/
+//   npx wrangler deploy --config site/wrangler.jsonc
+// For your own address, change "name" and "pattern" here and set SITE_URL for the build.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "massvision",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "massvision.abdullatifkh.com", "custom_domain": true }],
+  "assets": { "directory": "../_site" }
+}

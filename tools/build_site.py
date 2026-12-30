@@ -1,4 +1,4 @@
-"""Puts the website together in _site/, the way GitHub Pages serves it.
+"""Puts the website together in _site/: plain files, for any web host.
 
     /            first page, English          site/index.html
     /ar/         first page, Arabic           the same file
@@ -13,10 +13,14 @@ after an update nobody gets the new page with the old styles.
 
     python tools/build_site.py            build
     python tools/build_site.py --serve    build, then show it on http://localhost:8090
+    python tools/build_site.py --firmware-from https://example.com/firmware/      leave the firmware files out: the Install page gets them from there
+
+SITE_URL is the address that search engines and link previews get. Set it when you put the website on your own address.
 """
 import functools
 import hashlib
 import http.server
+import os
 import re
 import shutil
 import sys
@@ -24,11 +28,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
+SITE = os.environ.get("SITE_URL", "https://massvision.abdullatifkh.com").rstrip("/") + "/"
+FIRMWARE = sys.argv[sys.argv.index("--firmware-from") + 1] if "--firmware-from" in sys.argv else ""
 DEVICE = ["device-top", "device-front", "device-side"]                                   # photos shared with the README
 
 if OUT.exists():
     shutil.rmtree(OUT)
 shutil.copytree(ROOT / "web", OUT / "app")
+if FIRMWARE:
+    shutil.rmtree(OUT / "app/firmware")
+app = (OUT / "app/index.html").read_text(encoding="utf-8")
+marked = app.replace("<html ", "<html data-demo " + (f'data-firmware="{FIRMWARE}" ' if FIRMWARE else ""), 1).replace('content="assets/cover.jpg"', f'content="{SITE}app/assets/cover.jpg"')
+if marked.count("data-demo") != 1 or marked.count(SITE) != 1:
+    sys.exit("web/index.html: the <html> tag or the og:image line has changed")
+(OUT / "app/index.html").write_text(marked, encoding="utf-8", newline="\n")
 for folder in ("css", "js", "img"):
     shutil.copytree(ROOT / "site" / folder, OUT / folder)
 for name in DEVICE:
@@ -44,7 +57,7 @@ for source, place, name in (("index.html", "", "home"), ("try.html", "try/", "tr
         (OUT / path).mkdir(parents=True, exist_ok=True)
         root = "../" * path.count("/")
         page = page.replace("{base}", root + folder or "./").replace("{other}", root + ("ar/" if lang == "en" else "") + place)      # the same language, the other language
-        page = page.replace("{root}", root).replace("{lang}", lang).replace("{dir}", "ltr" if lang == "en" else "rtl")
+        page = page.replace("{root}", root).replace("{lang}", lang).replace("{dir}", "ltr" if lang == "en" else "rtl").replace("{site}", SITE).replace("{path}", path)
         if left := re.search(r"\[\[|\|\||\]\]|\{\w+\}", page):
             sys.exit(f"{source}: '{left[0]}' was not filled in")
         for link in re.findall(r'(?:src|href)="(?!https?:|#|data:)([^"?#]+)', page):    # a wrong path should stop here, not on the website

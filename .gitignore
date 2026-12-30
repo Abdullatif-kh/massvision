@@ -27,6 +27,7 @@ massvision-photos*.zip
 
 # Tools and assistants
 node_modules/
+.wrangler/
 .vscode/
 .idea/
 CLAUDE.md
